@@ -1,0 +1,300 @@
+{# templates/main/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}E-Shop Pro - Votre boutique en ligne{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% endblock %}
+
+{% block body %}
+
+    <!-- Hero Section -->
+    <section class="hero text-white py-20" style="background-image: url('http://static.photos/retail/1200x630/10'); background-size: cover; background-position: center;">
+        <div class="container mx-auto px-4 text-center bg-black bg-opacity-50 py-12 rounded-lg">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Bienvenue chez E-Shop Pro</h1>
+            <p class="text-xl mb-8">Découvrez nos meilleurs produits à des prix exceptionnels</p>
+            <a href="{{ path('product_list') }}" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg transition duration-300">
+                Acheter maintenant
+            </a>
+        </div>
+    </section>
+
+    <!-- Featured Categories -->
+    <section class="container mx-auto px-4 py-12">
+        <h2 class="text-3xl font-bold text-center mb-12">Nos Catégories</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <a href="{{ path('product_list', { 'categories[]': 'Electronics' }) }}"
+               class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300 transform hover:-translate-y-1
+               {% if not app.user %}show-login-popup{% endif %}">
+                <img src="http://static.photos/technology/640x360/1" alt="Électronique" class="w-full h-48 object-cover">
+                <div class="p-6 text-center">
+                    <h3 class="text-xl font-semibold">Electronics</h3>
+                </div>
+            </a>
+            <a href="{{ path('product_list', { 'categories[]': 'Accessories' }) }}"
+               class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300 transform hover:-translate-y-1
+               {% if not app.user %}show-login-popup{% endif %}">
+                <img src="http://static.photos/fashion/640x360/2" alt="Accessoires" class="w-full h-48 object-cover">
+                <div class="p-6 text-center">
+                    <h3 class="text-xl font-semibold">Accessories</h3>
+                </div>
+            </a>
+            <a href="{{ path('product_list', { 'categories[]': 'Fashion' }) }}"
+               class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300 transform hover:-translate-y-1
+               {% if not app.user %}show-login-popup{% endif %}">
+                <img src="http://static.photos/home/640x360/3" alt="Mode" class="w-full h-48 object-cover">
+                <div class="p-6 text-center">
+                    <h3 class="text-xl font-semibold">Fashion</h3>
+                </div>
+            </a>
+            <a href="{{ path('product_list', { 'categories[]': 'Livres' }) }}"
+               class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300 transform hover:-translate-y-1
+               {% if not app.user %}show-login-popup{% endif %}">
+                <img src="http://static.photos/books/640x360/4" alt="Livres" class="w-full h-48 object-cover">
+                <div class="p-6 text-center">
+                    <h3 class="text-xl font-semibold">Livres</h3>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- Featured Products → PRODUITS LES PLUS COMMENTÉS -->
+    <section class="bg-gray-50 py-16">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-12">Produits Populaires</h2>
+            {% if popular_products is defined and popular_products|length > 0 %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+                    {% for product in popular_products %}
+                        <div class="product-card bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition duration-300">
+                            <a href="{{ path('product_detail', {'id': product.id}) }}">
+                                <img src="{{ product.image|default('https://via.placeholder.com/640x360') }}"
+                                     alt="{{ product.name }}"
+                                     class="w-full h-56 object-cover">
+                            </a>
+                            <div class="p-5">
+                                <a href="{{ path('product_detail', {'id': product.id}) }}"
+                                   class="text-lg font-semibold hover:text-indigo-600 line-clamp-2 block mb-2">
+                                    {{ product.name }}
+                                </a>
+
+                                <!-- Étoiles basées sur la vraie moyenne des avis -->
+                                {% set totalRating = product.reviews|reduce((sum, r) => sum + r.rating, 0) %}
+                                {% set avgRating = product.reviews|length > 0 ? totalRating / product.reviews|length : 0 %}
+                                {% set fullStars = avgRating|round(0, 'floor') %}
+                                {% set hasHalf = (avgRating - fullStars) >= 0.5 %}
+
+                                <div class="flex items-center mt-2">
+                                    <div class="flex text-yellow-500 text-sm">
+                                        {% for i in 1..5 %}
+                                            {% if i <= fullStars %}
+                                                <i class="fas fa-star"></i>
+                                            {% elseif i == fullStars + 1 and hasHalf %}
+                                                <i class="fas fa-star-half-alt"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <span class="text-gray-600 text-sm ml-2">
+                                        ({{ product.reviews|length }} avis{{ product.reviews|length > 1 ? 's' : '' }})
+                                    </span>
+                                </div>
+
+                                <div class="mt-4 flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-indigo-600">
+                                        {{ product.price|number_format(2, ',', ' ') }} DT
+                                    </span>
+
+                                    <button type="button"
+                                            class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-full transition
+                                            {% if app.user %}add-to-cart-logged{% else %}show-login-popup{% endif %}"
+                                            data-id="{{ product.id }}"
+                                            data-name="{{ product.name|escape('js') }}"
+                                            data-price="{{ product.price }}"
+                                            data-image="{{ product.image|default('') }}">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-center text-gray-500 text-lg py-8">Aucun produit populaire pour le moment.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="container mx-auto px-4 py-16">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-12 text-center">
+            <div>
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-truck text-indigo-600 text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-semibold mb-3">Livraison rapide</h3>
+                <p class="text-gray-600">Livraison en 24-48h partout en Tunisie</p>
+            </div>
+            <div>
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-shield-alt text-indigo-600 text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-semibold mb-3">Paiement sécurisé</h3>
+                <p class="text-gray-600">100% sécurisé avec cryptage SSL</p>
+            </div>
+            <div>
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-undo text-indigo-600 text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-semibold mb-3">Retour facile</h3>
+                <p class="text-gray-600">30 jours pour changer d’avis</p>
+            </div>
+        </div>
+    </section>
+
+    {# POPUP CONNEXION – AVEC FORMULAIRE LOGIN AJAX #}
+    <div id="lol-login-popup" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-6 p-10 relative border border-gray-200 transform scale-95 transition-all duration-300">
+            <button type="button" class="absolute top-4 right-6 text-gray-400 hover:text-gray-700 text-3xl font-light">×</button>
+            <div class="text-center">
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-user-lock text-4xl text-indigo-600"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-3">Connexion requise</h2>
+                <p class="text-gray-600 mb-10 leading-relaxed">
+                    Tu dois être connecté pour ajouter des produits au panier ou aux favoris
+                </p>
+
+                <!-- Formulaire Login AJAX -->
+                <form id="ajax-login-form" class="space-y-4">
+                    <input type="email" name="email" placeholder="Email" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" name="password" placeholder="Mot de passe" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-xl transition shadow-lg">
+                        Se connecter
+                    </button>
+                </form>
+
+                <p class="text-sm text-gray-600 mt-4">
+                    Pas de compte ? <a href="{{ path('app_signup') }}" class="text-indigo-600 hover:underline">Créer un compte</a>
+                </p>
+
+                <p class="text-xs text-gray-500 mt-8">C’est rapide et gratuit</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        function updateCartBadge(count) {
+            const badge = document.querySelector('header a[href*="cart"] .absolute, .cart-badge, [data-cart-count]');
+            if (!badge) return;
+            badge.textContent = count;
+            badge.classList.toggle('hidden', count === 0);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const popup = document.getElementById('lol-login-popup');
+
+            // Popup pour non-connectés
+            document.querySelectorAll('.show-login-popup').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    {% if not app.user %}
+                    e.preventDefault();
+                    popup.classList.remove('hidden');
+                    setTimeout(() => popup.querySelector('div').classList.replace('scale-95', 'scale-100'), 10);
+                    {% endif %}
+                });
+            });
+
+            // Fermer popup
+            popup.addEventListener('click', (e) => {
+                if (e.target === popup || e.target.tagName === 'BUTTON') {
+                    popup.querySelector('div').classList.replace('scale-100', 'scale-95');
+                    setTimeout(() => popup.classList.add('hidden'), 300);
+                }
+            });
+
+            // === AJAX LOGIN DANS LE POPUP ===
+            const loginForm = document.getElementById('ajax-login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const formData = new FormData(loginForm);
+
+                    try {
+                        const response = await fetch('{{ path('app_login') }}', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        const data = await response.json(); // Assume ton login retourne JSON pour AJAX
+
+                        if (data.success) {
+                            alert('Connexion réussie !');
+                            popup.classList.add('hidden');
+
+                            // Mise à jour immédiate des données wishlist après connexion
+                            // Fetch les IDs wishlist et le compteur
+                            const wishlistResponse = await fetch('/wishlist/data'); // Crée une route pour ça
+                            const wishlistData = await wishlistResponse.json();
+
+                            updateWishlistIcons(wishlistData.productIds);
+                            const wishlistBadge = document.querySelector('[data-wishlist-count]');
+                            if (wishlistBadge) {
+                                wishlistBadge.textContent = wishlistData.count;
+                                wishlistBadge.classList.toggle('hidden', wishlistData.count === 0);
+                            }
+
+                            // Optionnel : rafraîchir autres éléments (ex: boutons panier)
+                            location.reload(); // Ou recharge seulement si nécessaire
+                        } else {
+                            alert(data.message || 'Erreur de connexion');
+                        }
+                    } catch (err) {
+                        alert('Erreur réseau');
+                    }
+                });
+            }
+
+            // Ajout au panier (connecté)
+            {% if app.user %}
+            document.querySelectorAll('.add-to-cart-logged').forEach(btn => {
+                btn.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    const productId = this.dataset.id;
+                    const productName = this.dataset.name;
+                    const price = parseFloat(this.dataset.price);
+                    const image = this.dataset.image;
+
+                    try {
+                        const response = await fetch('{{ path('cart_add') }}', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                id: productId,
+                                name: productName,
+                                price: price,
+                                image: image,
+                                quantity: 1
+                            })
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            updateCartBadge(data.totalItems);
+                            alert('Produit ajouté au panier !');
+                            this.innerHTML = '<i class="fas fa-check"></i>';
+                            setTimeout(() => this.innerHTML = '<i class="fas fa-plus"></i>', 1500);
+                        }
+                    } catch (err) {
+                        alert('Erreur réseau');
+                    }
+                });
+            });
+            {% endif %}
+        });
+    </script>
+{% endblock %}

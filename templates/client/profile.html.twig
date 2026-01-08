@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon Profil - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <div class="container mx-auto px-4 py-12">
+        <h1 class="text-3xl font-bold text-center mb-12">Mon Profil</h1>
+
+        <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg p-8">
+            {{ form_start(form) }}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {{ form_row(form.firstname) }}
+                {{ form_row(form.lastname) }}
+                {{ form_row(form.email) }}
+                {{ form_row(form.address) }}
+                {{ form_row(form.phone) }}
+            </div>
+
+            <h3 class="text-xl font-semibold mt-10 mb-4">Changer le mot de passe (facultatif)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {{ form_row(form.plainPassword.first) }}
+                {{ form_row(form.plainPassword.second) }}
+            </div>
+
+            <div class="mt-10 text-center">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg transition">
+                    Enregistrer les modifications
+                </button>
+            </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

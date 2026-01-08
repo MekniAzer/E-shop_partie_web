@@ -1,0 +1,99 @@
+# config/packages/security.yaml
+
+security:
+    # === PASSWORD HASHERS ===
+    password_hashers:
+        App\Entity\Client:
+            algorithm: bcrypt
+            cost: 13
+        App\Entity\Admin:
+            algorithm: bcrypt
+            cost: 13
+
+    # === USER PROVIDERS ===
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\Client
+                property: email
+        app_admin_provider:
+            entity:
+                class: App\Entity\Admin
+                property: email
+
+    # === FIREWALLS ===
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        # ATTENTION : ADMIN EN PREMIER !
+        admin:
+            pattern: ^/admin
+            lazy: true
+            provider: app_admin_provider
+            custom_authenticator: App\Security\AdminLoginAuthenticator
+            entry_point: App\Security\AdminLoginAuthenticator
+            logout:
+                path: app_logout
+                target: home
+
+        # MAIN (clients) : avec pattern pour tout ce qui n'est pas /admin
+        main:
+            pattern: ^/
+            lazy: true
+            provider: app_user_provider
+            custom_authenticator: App\Security\LoginFormAuthenticator
+            entry_point: App\Security\LoginFormAuthenticator
+
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 604800 # 1 week
+                path: /
+                httponly: true
+                samesite: lax
+                remember_me_parameter: _remember_me
+
+            logout:
+                path: app_logout
+                target: home
+                invalidate_session: true
+
+    # === ACCESS CONTROL ===
+    access_control:
+        # Public routes (no login required)
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/signup$, roles: PUBLIC_ACCESS }
+        - { path: ^/forgot-password, roles: PUBLIC_ACCESS }
+        - { path: ^/reset-password, roles: PUBLIC_ACCESS }
+        - { path: ^/verify/, roles: PUBLIC_ACCESS }
+
+        # Admin area : /admin/login accessible publiquement, le reste protégé
+        - { path: ^/admin/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+
+        # Client area
+        - { path: ^/profile, roles: [ROLE_USER, IS_AUTHENTICATED_FULLY] }
+        - { path: ^/commandes, roles: [ROLE_USER, IS_AUTHENTICATED_FULLY] }
+
+        # Fallback
+        - { path: ^/, roles: PUBLIC_ACCESS }
+
+# === ENVIRONMENT-SPECIFIC CONFIG ===
+when@test:
+    security:
+        password_hashers:
+            App\Entity\Client:
+                algorithm: bcrypt
+                cost: 4
+            App\Entity\Admin:
+                algorithm: bcrypt
+                cost: 4
+
+when@prod:
+    security:
+        firewalls:
+            main:
+                remember_me:
+                    secure: true
+                    samesite: strict

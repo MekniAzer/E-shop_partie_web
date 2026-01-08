@@ -1,0 +1,232 @@
+{# templates/contact/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Contact - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <!-- Page Header -->
+    <section class="bg-indigo-600 text-white py-16">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Contactez-nous</h1>
+            <p class="text-xl">Nos équipes sont à votre disposition pour répondre à vos questions</p>
+        </div>
+    </section>
+
+    <!-- Contact Form + Infos -->
+    <section class="container mx-auto px-4 py-12">
+        <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+            <div class="grid md:grid-cols-2">
+
+                <!-- Formulaire -->
+                <div class="p-8 lg:p-12">
+                    <h2 class="text-3xl font-bold mb-8 text-gray-800">Envoyez-nous un message</h2>
+
+                    {% if app.user %}
+                        <!-- Utilisateur connecté → formulaire normal -->
+                        {{ form_start(form, {'attr': {'class': 'space-y-6 contact-form'}}) }}
+                        <!-- Tous les champs (inchangés) -->
+                        <div>
+                            {{ form_label(form.name, null, {'label_attr': {'class': 'block text-sm font-medium text-gray-700 mb-2'}}) }}
+                            {{ form_widget(form.name, {'attr': {'class': 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition'}}) }}
+                            {{ form_errors(form.name) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.email, null, {'label_attr': {'class': 'block text-sm font-medium text-gray-700 mb-2'}}) }}
+                            {{ form_widget(form.email, {'attr': {'class': 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition'}}) }}
+                            {{ form_errors(form.email) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.subject, null, {'label_attr': {'class': 'block text-sm font-medium text-gray-700 mb-2'}}) }}
+                            {{ form_widget(form.subject, {'attr': {'class': 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition'}}) }}
+                            {{ form_errors(form.subject) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.message, null, {'label_attr': {'class': 'block text-sm font-medium text-gray-700 mb-2'}}) }}
+                            {{ form_widget(form.message, {'attr': {'class': 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition', 'rows': 6}}) }}
+                            {{ form_errors(form.message) }}
+                        </div>
+
+                        <button type="submit"
+                                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-lg transition transform hover:scale-105 shadow-lg">
+                            Envoyer le message
+                        </button>
+                        {{ form_end(form) }}
+                    {% else %}
+                        <!-- Utilisateur NON connecté → message + bouton qui déclenche le popup -->
+                        <div class="text-center py-12">
+                            <div class="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-8">
+                                <i class="fas fa-envelope-open-text text-5xl text-indigo-600"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4">
+                                Connexion requise pour envoyer un message
+                            </h3>
+                            <p class="text-gray-600 mb-10 max-w-md mx-auto">
+                                Connectez-vous pour pouvoir nous contacter directement et bénéficier d’un suivi personnalisé de vos demandes.
+                            </p>
+                            <button type="button"
+                                    class="show-login-popup bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-xl transition transform hover:scale-105 shadow-lg">
+                                Se connecter pour envoyer un message
+                            </button>
+                        </div>
+                    {% endif %}
+
+                    <!-- Messages flash (succès/erreur) -->
+                    {% for label, messages in app.flashes %}
+                        {% for message in messages %}
+                            <div class="mt-6 p-4 rounded-lg text-center font-medium
+                            {{ label == 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+
+                <!-- Coordonnées (inchangées) -->
+                <div class="bg-indigo-50 p-8 lg:p-12 space-y-10">
+                    <h2 class="text-3xl font-bold mb-8">Nos coordonnées</h2>
+                    <div class="flex items-start gap-5">
+                        <div class="bg-indigo-100 p-4 rounded-xl"><i class="fas fa-map-marker-alt text-2xl text-indigo-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Adresse</h3>
+                            <p class="text-gray-600">Avenue Habib Bourguiba<br>1001 Tunis, Tunisie</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-5">
+                        <div class="bg-indigo-100 p-4 rounded-xl"><i class="fas fa-phone text-2xl text-indigo-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Téléphone</h3>
+                            <p class="text-gray-600">+216 71 234 567</p>
+                            <p class="text-sm text-gray-500 mt-1">Lun-Ven: 9h - 18h</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-5">
+                        <div class="bg-indigo-100 p-4 rounded-xl"><i class="fas fa-envelope text-2xl text-indigo-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Email</h3>
+                            <p class="text-gray-600">contact@eshoppro.tn</p>
+                            <p class="text-sm text-gray-500 mt-1">support@eshoppro.tn</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-5">
+                        <div class="bg-indigo-100 p-4 rounded-xl"><i class="fas fa-share-alt text-2xl text-indigo-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Réseaux sociaux</h3>
+                            <div class="flex space-x-4 mt-3">
+                                <a href="#" class="text-2xl text-gray-600 hover:text-indigo-600"><i class="fab fa-facebook-f"></i></a>
+                                <a href="#" class="text-2xl text-gray-600 hover:text-indigo-600"><i class="fab fa-instagram"></i></a>
+                                <a href="#" class="text-2xl text-gray-600 hover:text-indigo-600"><i class="fab fa-twitter"></i></a>
+                                <a href="#" class="text-2xl text-gray-600 hover:text-indigo-600"><i class="fab fa-linkedin-in"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Google Maps + FAQ (inchangés) -->
+    <div class="container mx-auto px-4 py-12">
+        <div class="max-w-5xl mx-auto rounded-2xl overflow-hidden shadow-xl">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3192.693096079868!2d10.181504315259193!3d36.80649697994582!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12fd34d64a1d3b3f%3A0x3e3d2df1c6b8e4e0!2sTunis!5e0!3m2!1sfr!2stn!4v1624454919022!5m2!1sfr!2stn"
+                    width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+        </div>
+    </div>
+
+    <section class="bg-gray-100 py-16">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-bold text-center mb-12">Questions fréquentes</h2>
+            <div class="max-w-4xl mx-auto space-y-6">
+                {% set faqs = [
+                    {'q': 'Comment suivre ma commande ?', 'a': 'Vous recevrez un email avec le lien de suivi dès l’expédition.'},
+                    {'q': 'Quels sont les délais de livraison ?', 'a': '2 à 5 jours ouvrés en Tunisie. Express : 24-48h.'},
+                    {'q': 'Puis-je retourner un produit ?', 'a': 'Oui, 14 jours à partir de la réception, produit non utilisé.'}
+                ] %}
+                {% for faq in faqs %}
+                    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                        <button class="w-full px-8 py-6 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                            <span class="font-semibold text-lg">{{ faq.q }}</span>
+                            <i class="fas fa-chevron-down text-indigo-600 transition-transform"></i>
+                        </button>
+                        <div class="px-8 pb-6 hidden">
+                            <p class="text-gray-600">{{ faq.a }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- POPUP LOL IDENTIQUE À LA BOUTIQUE -->
+    <div id="lol-login-popup" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-6 p-10 relative border border-gray-200 transform scale-95 transition-all duration-300">
+            <button type="button" onclick="document.getElementById('lol-login-popup').classList.add('hidden')"
+                    class="absolute top-4 right-6 text-gray-400 hover:text-gray-700 text-3xl font-light">
+                ×
+            </button>
+
+            <div class="text-center">
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-user-lock text-4xl text-indigo-600"></i>
+                </div>
+
+                <h2 class="text-3xl font-bold text-gray-800 mb-3">Connexion requise</h2>
+                <p class="text-gray-600 mb-10 leading-relaxed">
+                    Tu dois être connecté pour envoyer un message via le formulaire de contact
+                </p>
+
+                <div class="space-y-4">
+                    <a href="{{ path('app_login') }}"
+                       class="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-xl transition transform hover:scale-105 shadow-lg">
+                        Se connecter
+                    </a>
+                    <a href="{{ path('app_signup') }}"
+                       class="block w-full border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 font-semibold py-4 rounded-xl transition transform hover:scale-105">
+                        Créer un compte
+                    </a>
+                </div>
+
+                <p class="text-xs text-gray-500 mt-8">
+                    C’est rapide et gratuit
+                </p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const popup = document.getElementById('lol-login-popup');
+
+            // FAQ toggle
+            document.querySelectorAll('.bg-white button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const answer = btn.nextElementSibling;
+                    const icon = btn.querySelector('i');
+                    answer.classList.toggle('hidden');
+                    icon.classList.toggle('fa-chevron-down');
+                    icon.classList.toggle('fa-chevron-up');
+                });
+            });
+
+            // POPUP : déclenché par tous les boutons avec la classe show-login-popup
+            document.querySelectorAll('.show-login-popup').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    popup.classList.remove('hidden');
+                    setTimeout(() => popup.querySelector('div').classList.replace('scale-95', 'scale-100'), 10);
+                });
+            });
+
+            // Fermer le popup (clic dehors ou croix)
+            popup.addEventListener('click', (e) => {
+                if (e.target === popup || e.target.tagName === 'BUTTON') {
+                    popup.querySelector('div').classList.replace('scale-100', 'scale-95');
+                    setTimeout(() => popup.classList.add('hidden'), 300);
+                }
+            });
+        });
+    </script>
+{% endblock %}

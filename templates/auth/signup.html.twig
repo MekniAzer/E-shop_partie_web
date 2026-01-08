@@ -1,0 +1,138 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <!-- Navigation … (unchanged) … -->
+
+    <div class="container mx-auto px-4 py-12">
+        <div class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">Créer un compte</h1>
+                <p class="text-gray-600">Rejoignez notre communauté et profitez de tous nos avantages</p>
+            </div>
+
+            {# Flash messages #}
+            {% for msg in app.flashes('error') %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">{{ msg }}</div>
+            {% endfor %}
+            {% for msg in app.flashes('success') %}
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">{{ msg }}</div>
+            {% endfor %}
+
+            <form id="signup-form" class="space-y-6" method="POST" action="{{ path('app_signup') }}">
+                {# CSRF #}
+                <input type="hidden" name="{{ form._token.vars.full_name }}" value="{{ form._token.vars.value }}">
+
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="firstname" class="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                            <input type="text" id="firstname"
+                                   name="{{ form.firstname.vars.full_name }}"
+                                   value="{{ form.firstname.vars.value ?? '' }}"
+                                   required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none" />
+                        </div>
+                        <div>
+                            <label for="lastname" class="block text-sm font-medium text خواهند-gray-700 mb-1">Nom</label>
+                            <input type ?"text" id="lastname"
+                            name="{{ form.lastname.vars.full_name }}"
+                            value="{{ form.lastname.vars.value ?? '' }}"
+                            required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" id="email"
+                               name="{{ form.email.vars.full_name }}"
+                               value="{{ form.email.vars.value ?? '' }}"
+                               required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="adr" class="block text-sm font-medium text-gray-700 mb-1">Adresse</label>
+                        <input type="text" id="adr"
+                               name="{{ form.address.vars.full_name }}"   {# ← address in entity #}
+                               value="{{ form.address.vars.value ?? '' }}"
+                               required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Téléphone (optionnel)</label>
+                        <input type="tel" id="phone"
+                               name="{{ form.phone.vars.full_name }}"
+                               value="{{ form.phone.vars.value ?? '' }}"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none" />
+                    </div>
+
+                    <div class="relative">
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                        <input type="password" id="password"
+                               name="{{ form.plainPassword.vars.full_name }}"
+                               required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none pr-10" />
+                        <button type="button" class="password-toggle absolute right-3 top-8 text-gray-500">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-1">Confirmer le mot de passe</label>
+                        <input type="password" id="confirm-password" name="confirm-password" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input focus:outline-none pr-10" />
+                        <button type="button" class="password-toggle absolute right-3 top-8 text-gray-500">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center">
+                    <input type="checkbox" id="terms"
+                           name="{{ form.terms.vars.full_name }}"
+                           required
+                           class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                    <label for="terms" class="ml-2 block text-sm text-gray-700">
+                        J'accepte les <a href="#" class="text-indigo-600 hover:text-indigo-500">conditions générales</a> et la <a href="#" class="text-indigo-600 hover:text-indigo-500">politique de confidentialité</a>
+                    </label>
+                </div>
+
+                <div class="flex items-center">
+                    <input type="checkbox" id="newsletter"
+                           name="{{ form.newsletter.vars.full_name }}"
+                           class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                    <label for="newsletter" class="ml-2 block text-sm text-gray-700">Je souhaite recevoir la newsletter</label>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+                    S'inscrire
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-600">
+                    Vous avez déjà un compte? <a href="{{ path('app_login') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">Connectez-vous</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer … (unchanged) … -->
+
+    <script>
+        document.querySelectorAll('.password-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.parentElement.querySelector('input');
+                const type  = input.getAttribute('type') === 'password' ? 'text' : 'password';
+                input.setAttribute('type', type);
+                btn.querySelector('i').classList.toggle('fa-eye');
+                btn.querySelector('i').classList.toggle('fa-eye-slash');
+            });
+        });
+    </script>
+{% endblock %}

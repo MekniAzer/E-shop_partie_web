@@ -1,0 +1,33 @@
+# config/services.yaml
+parameters:
+
+services:
+    _defaults:
+        autowire: true      # ← you already have this → perfect for AppExtension
+        autoconfigure: true # ← you already have this → perfect
+
+    # Your existing auto-discovery (keep it exactly like this)
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
+    # THE ONLY LINES YOU NEED TO ADD (choose ONE of the two)
+
+    # Option 1 (RECOMMENDED – you already created App\Twig\AppExtension.php)
+    App\Twig\AppExtension:
+        arguments:
+            $requestStack: '@request_stack'
+        tags: [ 'twig.extension' ]
+
+    # Option 2 (if you really want the other one – not needed if you use AppExtension)
+    # Twig\Extension\JsonDecodeExtension:
+    #     tags:
+    #         - { name: twig.extension }
+
+    # ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
+
+# That's it bro

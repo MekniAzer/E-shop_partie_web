@@ -1,0 +1,75 @@
+{# templates/emails/contact.html.twig #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Nouveau message de contact</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f9f9fb; color: #333; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #4f46e5, #7c3aed); padding: 40px 30px; text-align: center; color: white; }
+        .header h1 { margin: 0; font-size: 28px; font-weight: bold; }
+        .header p { margin: 10px 0 0; opacity: 0.9; font-size: 16px; }
+        .body { padding: 40px 30px; }
+        .alert { background: #fef3c7; border-left: 6px solid #f59e0b; padding: 16px; margin-bottom: 24px; border-radius: 0 8px 8px 0; }
+        .info { background: #f0f9ff; border-radius: 12px; padding: 20px; margin: 20px 0; }
+        .info h3 { margin: 0 0 12px; color: #1e40af; font-size: 18px; }
+        .message-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 24px 0; font-size: 15px; line-height: 1.7; }
+        .footer { background: #1e293b; color: #94a3b8; padding: 30px; text-align: center; font-size: 14px; }
+        .btn { display: inline-block; background: #4f46e5; color: white; padding: 12px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 20px 0; }
+        .badge { display: inline-block; background: #dc2626; color: white; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>Nouveau message de contact</h1>
+        <p>Reçu le {{ "now"|date("d/m/Y à H:i") }}</p>
+    </div>
+
+    <div class="body">
+
+        <!-- Alerte nouveau message -->
+        <div class="alert">
+            <strong>Attention : Nouveau message dans la boîte de réception Contact !</strong>
+        </div>
+
+        <!-- Infos expéditeur -->
+        <div class="info">
+            <h3>Expéditeur</h3>
+            <p><strong>Nom :</strong> {{ data.name }}</p>
+            <p><strong>Email :</strong> <a href="mailto:{{ data.email }}">{{ data.email }}</a></p>
+            <p><strong>Sujet :</strong> {{ data.subject }}</p>
+            {% if messageId is defined %}
+                <p><strong>ID du message :</strong> <span class="badge">#{{ messageId }}</span></p>
+            {% endif %}
+        </div>
+
+        <!-- Message -->
+        <div class="message-box">
+            <h3 style="margin-top:0; color:#1e40af;">Message</h3>
+            {{ data.message|nl2br }}
+        </div>
+
+        <!-- Bouton d'action -->
+        <div style="text-align:center;">
+            <a href="{{ url('app_contact') }}" class="btn">
+                Voir tous les messages
+            </a>
+        </div>
+
+        <p style="text-align:center; color:#64748b; margin-top:30px;">
+            Ce message a été envoyé depuis le formulaire de contact du site E-Shop Pro.
+        </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p><strong>E-Shop Pro</strong> • Votre boutique en ligne préférée</p>
+        <p>Avenue Habib Bourguiba • Tunis, Tunisie</p>
+        <p>contact@eshoppro.tn • +216 71 234 567</p>
+    </div>
+</div>
+</body>
+</html>

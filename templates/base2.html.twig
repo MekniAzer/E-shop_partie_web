@@ -1,0 +1,256 @@
+{# templates/admin/base.html.twig #}
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-gray-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin - E-Shop Pro{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Alpine.js (obligatoire pour le dropdown notification) -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@alpinejs/transition@3.x.x/dist/cdn.min.js" defer></script>
+
+    <style>
+        #sidebar {
+            transition: width 0.3s ease;
+        }
+        #sidebar.collapsed {
+            width: 5rem;
+        }
+        #sidebar.collapsed .nav-text,
+        #sidebar.collapsed .logo-text,
+        #sidebar.collapsed .admin-name {
+            display: none;
+        }
+        #sidebar.collapsed .nav-item {
+            justify-content: center;
+        }
+        #sidebar.collapsed .badge {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+        }
+    </style>
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="h-full">
+<div class="flex h-screen bg-gray-100">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-white shadow-lg w-64 flex flex-col">
+        <div class="flex items-center justify-between p-6 border-b">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-store text-2xl text-indigo-600"></i>
+                <span class="logo-text text-xl font-bold text-gray-800">E-Shop Pro</span>
+            </div>
+            <button id="toggleSidebar" class="text-gray-500 hover:text-gray-700 lg:hidden">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Profil Admin dans sidebar -->
+        <div class="p-6">
+            <div class="flex items-center space-x-4 p-4 bg-indigo-50 rounded-xl">
+                <div class="w-14 h-14 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i class="fas fa-user-shield text-2xl text-indigo-600"></i>
+                </div>
+                <div class="admin-name">
+                    <p class="font-bold text-gray-800">{{ app.user.name|default(app.user.email|default('Admin')) }}</p>
+                    <p class="text-sm text-gray-500">Administrateur</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 px-4">
+            <ul class="space-y-2">
+                <li>
+                    <a href="{{ path('admin_dashboard') }}"
+                       class="nav-item flex items-center px-4 py-3 rounded-lg font-medium transition-colors {{
+                       app.request.attributes.get('_route') == 'admin_dashboard' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100'
+                       }}">
+                        <i class="fas fa-tachometer-alt w-6 text-center"></i>
+                        <span class="nav-text ml-3">Tableau de bord</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ path('admin_produits') }}"
+                       class="nav-item flex relative items-center px-4 py-3 rounded-lg font-medium transition-colors {{
+                       app.request.attributes.get('_route') == 'admin_produits' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100'
+                       }}">
+                        <i class="fas fa-box-open w-6 text-center"></i>
+                        <span class="nav-text ml-3">Produits</span>
+                        {% if totalProducts is defined and totalProducts > 0 %}
+                            <span class="badge ml-auto bg-yellow-100 text-yellow-800 text-xs font-bold px-2.5 py-1 rounded-full">{{ totalProducts }}</span>                        {% endif %}
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ path('admin_reclam') }}"
+                       class="nav-item flex relative items-center px-4 py-3 rounded-lg font-medium transition-colors {{
+                       app.request.attributes.get('_route') == 'admin_reclam' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100'
+                       }}">
+                        <i class="fas fa-exclamation-triangle w-6 text-center text-orange-600"></i>
+                        <span class="nav-text ml-3">Réclamations des Clients</span>
+                        {% if pendingOrders is defined and pendingOrders > 0 %}
+                            <span class="badge ml-auto bg-red-100 text-red-800 text-xs font-bold px-2.5 py-1 rounded-full">{{ pendingOrders }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ path('admin_clients') }}"
+                       class="nav-item flex items-center px-4 py-3 rounded-lg font-medium transition-colors {{
+                       app.request.attributes.get('_route') == 'admin_clients' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100'
+                       }}">
+                        <i class="fas fa-users w-6 text-center"></i>
+                        <span class="nav-text ml-3">Clients</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Déconnexion en bas -->
+        <div class="p-4 border-t">
+            <a href="{{ path('app_logout') }}" class="flex items-center px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg font-medium">
+                <i class="fas fa-sign-out-alt w-6 text-center"></i>
+                <span class="nav-text ml-3">Déconnexion</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white shadow-sm">
+            <div class="flex items-center justify-between px-6 py-4">
+                <h1 class="text-2xl font-bold text-gray-800">{% block page_title %}Tableau de bord{% endblock %}</h1>
+                <div class="flex items-center space-x-6">
+                    <!-- Notification Bell with Dropdown -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button
+                                @click="open = !open"
+                                class="relative text-gray-600 hover:text-gray-900 focus:outline-none"
+                        >
+                            <i class="fas fa-bell text-xl"></i>
+                            {% if unreadNotifications|default(0) > 0 %}
+                                <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
+                                    {{ unreadNotifications }}
+                                </span>
+                            {% endif %}
+                        </button>
+
+                        <!-- Dropdown Notifications -->
+                        <div
+                                x-show="open"
+                                @click.away="open = false"
+                                x-transition
+                                class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden z-50"
+                        >
+                            <div class="px-4 py-3 border-b bg-gray-50">
+                                <h3 class="text-sm font-semibold text-gray-800">Notifications</h3>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    {{ unreadNotifications|default(0) }} non lue{{ unreadNotifications|default(0) > 1 ? 's' : '' }}
+                                </p>
+                            </div>
+
+                            <div class="max-h-96 overflow-y-auto">
+                                {% if recentNotifications|length > 0 %}
+                                    {% for notif in recentNotifications %}
+                                        <div class="px-4 py-3 hover:bg-gray-50 border-b last:border-b-0 flex items-start space-x-3">
+                                            <div class="flex-shrink-0 w-10 h-10 rounded-full {{ notif.bg }} flex items-center justify-center">
+                                                <i class="{{ notif.icon }} {{ notif.color }}"></i>
+                                            </div>
+                                            <div class="flex-1">
+                                                <p class="text-sm font-medium text-gray-900">{{ notif.title }}</p>
+                                                <p class="text-xs text-gray-600 mt-1">{{ notif.message }}</p>
+                                                <p class="text-xs text-gray-400 mt-1">
+                                                    {% if notif.time %}
+                                                        {% set now = date() %}
+                                                        {% set diffInSeconds = now.timestamp - notif.time.timestamp %}
+
+                                                        {% if diffInSeconds < 60 %}
+                                                            il y a quelques secondes
+                                                        {% elseif diffInSeconds < 3600 %}
+                                                            il y a {{ (diffInSeconds / 60)|round(0) }} minute{{ (diffInSeconds / 60)|round(0) > 1 ? 's' : '' }}
+                                                        {% elseif diffInSeconds < 86400 %}
+                                                            il y a {{ (diffInSeconds / 3600)|round(0) }} heure{{ (diffInSeconds / 3600)|round(0) > 1 ? 's' : '' }}
+                                                        {% elseif diffInSeconds < 604800 %}
+                                                            il y a {{ (diffInSeconds / 86400)|round(0) }} jour{{ (diffInSeconds / 86400)|round(0) > 1 ? 's' : '' }}
+                                                        {% else %}
+                                                            le {{ notif.time|date('d/m/Y à H:i') }}
+                                                        {% endif %}
+                                                    {% else %}
+                                                        récemment
+                                                    {% endif %}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="px-4 py-8 text-center text-gray-500">
+                                        <i class="fas fa-bell-slash text-3xl mb-3 text-gray-300"></i>
+                                        <p>Aucune notification</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="px-4 py-3 bg-gray-50 text-center">
+                                <a href="{{ path('admin_notif') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+                                    Voir toutes les notifications →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profil Admin Dropdown -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">
+                                {{ app.user.name|default(app.user.email|default('A'))|slice(0,1)|upper }}
+                            </div>
+                            <span class="hidden md:block font-medium text-gray-700">
+                                {{ app.user.name|default(app.user.email|default('Admin')) }}
+                            </span>
+                            <i class="fas fa-chevron-down text-gray-500"></i>
+                        </button>
+
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <div class="py-2">
+                                <a href="{{ path('admin_profil') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-user mr-3"></i> Profil
+                                </a>
+                                <hr class="my-1">
+                                <a href="{{ path('app_logout') }}" class="flex items-center px-4 py-2 text-red-600 hover:bg-red-50">
+                                    <i class="fas fa-sign-out-alt mr-3"></i> Déconnexion
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6 bg-gray-50">
+            {% block body %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleSidebar');
+
+    toggleBtn?.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+    });
+</script>
+
+{% block javascripts %}{% endblock %}
+</body>
+</html>

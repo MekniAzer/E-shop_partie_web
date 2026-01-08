@@ -1,0 +1,226 @@
+{# templates/checkout/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement - E-Shop Pro{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        .form-input:focus { border-color: #4F46E5; box-shadow: 0 0 0 3px rgba(79,70,229,0.2); }
+        .payment-method { transition: all 0.2s; }
+        .payment-method:hover, .payment-method.selected { border-color: #4F46E5 !important; background: #f8f9ff; }
+        .shipping-option:hover { border-color: #4F46E5; }
+    </style>
+{% endblock %}
+
+{% block body %}
+    {# On récupère les infos sauvegardées ou un tableau vide (plus jamais d'erreur null) #}
+    {% set saved = app.session.get('customer_info', {}) %}
+
+
+
+    <!-- Checkout Steps -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm">
+                        <i class="fas fa-check text-xs"></i>
+                    </div>
+                    <div class="ml-2 text-sm font-medium">Panier</div>
+                </div>
+                <div class="flex-1 h-px mx-4 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm">2</div>
+                    <div class="ml-2 text-sm font-medium">Livraison</div>
+                </div>
+                <div class="flex-1 h-px mx-4 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div class="w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center text-sm">3</div>
+                    <div class="ml-2 text-sm text-gray-600">Paiement</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-6xl mx-auto grid lg:grid-cols-3 gap-8">
+
+            <!-- Formulaire -->
+            <div class="lg:col-span-2 space-y-8">
+                <form id="checkout-form" class="space-y-8">
+
+                    <!-- Informations de livraison -->
+                    <div class="bg-white rounded-xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold mb-6">Informations de livraison</h2>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <input type="text" name="firstname" value="{{ saved.firstname|default('') }}" placeholder="Prénom *" required class="w-full px-4 py-3 border rounded-lg form-input">
+                            <input type="text" name="lastname"  value="{{ saved.lastname|default('') }}"  placeholder="Nom *" required class="w-full px-4 py-3 border rounded-lg form-input">
+                            <input type="tel"   name="phone"     value="{{ saved.phone|default('') }}"     placeholder="Téléphone *" required class="w-full px-4 py-3 border rounded-lg md:col-span-2 form-input">
+                            <input type="text" name="address"   value="{{ saved.address|default('') }}"   placeholder="Adresse complète *" required class="w-full px-4 py-3 border rounded-lg md:col-span-2 form-input">
+                            <input type="text" name="postal"    value="{{ saved.postal|default('') }}"    placeholder="Code postal *" required class="w-full px-4 py-3 border rounded-lg">
+                            <input type="text" name="city"      value="{{ saved.city|default('') }}"      placeholder="Ville *" required class="w-full px-4 py-3 border rounded-lg">
+
+                            <select name="country" required class="w-full px-4 py-3 border rounded-lg md:col-span-2 form-input">
+                                <option value="TN" {% if saved.country|default('TN') == 'TN' %}selected{% endif %}>Tunisie</option>
+                                <option value="FR" {% if saved.country|default('TN') == 'FR' %}selected{% endif %}>France</option>
+                                <option value="MA" {% if saved.country|default('TN') == 'MA' %}selected{% endif %}>Maroc</option>
+                                <option value="DZ" {% if saved.country|default('TN') == 'DZ' %}selected{% endif %}>Algérie</option>
+                            </select>
+                        </div>
+
+                        <div class="mt-6 flex items-center">
+                            <input type="checkbox" id="save_info" name="save_info" class="h-5 w-5 text-indigo-600 rounded"
+                                   {% if saved is not empty %}checked{% endif %}>
+                            <label for="save_info" class="ml-3 text-sm font-medium">
+                                Enregistrer ces informations pour la prochaine fois
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Méthode de livraison -->
+                    <div class="bg-white rounded-xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold mb-6">Livraison</h2>
+                        <div class="space-y-4">
+                            <label class="shipping-option flex items-center p-5 border rounded-lg cursor-pointer">
+                                <input type="radio" name="shipping" value="standard" checked class="h-5 w-5 text-indigo-600">
+                                <div class="ml-4 flex-1">
+                                    <div class="flex justify-between font-medium">
+                                        <span>Livraison standard</span>
+                                        <span class="text-green-600">Gratuit</span>
+                                    </div>
+                                    <p class="text-sm text-gray-500">3 à 5 jours ouvrés</p>
+                                </div>
+                            </label>
+                            <label class="shipping-option flex items-center p-5 border rounded-lg cursor-pointer">
+                                <input type="radio" name="shipping" value="express" class="h-5 w-5 text-indigo-600">
+                                <div class="ml-4 flex-1">
+                                    <div class="flex justify-between font-medium">
+                                        <span>Livraison express</span>
+                                        <span>15 DT</span>
+                                    </div>
+                                    <p class="text-sm text-gray-500">1 à 2 jours</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Mode de paiement -->
+                    <div class="bg-white rounded-xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold mb-6">Mode de paiement</h2>
+                        <div class="space-y-4">
+                            <label class="payment-method flex items-center p-5 border-2 rounded-lg cursor-pointer selected">
+                                <input type="radio" name="payment_method" value="cod" checked class="h-5 w-5 text-indigo-600">
+                                <div class="ml-4 flex-1">
+                                    <div class="font-semibold flex items-center">
+                                        <i class="fas fa-money-bill-wave text-green-600 mr-3"></i>
+                                        Paiement à la livraison (Cash)
+                                    </div>
+                                </div>
+                            </label>
+
+                            <label class="payment-method flex items-center p-5 border-2 rounded-lg cursor-pointer">
+                                <input type="radio" name="payment_method" value="card" class="h-5 w-5 text-indigo-600">
+                                <div class="ml-4 flex-1">
+                                    <div class="font-semibold flex items-center">
+                                        <i class="fas fa-credit-card text-blue-600 mr-3"></i>
+                                        Carte bancaire (Visa / Mastercard)
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Récapitulatif -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-lg p-8 sticky top-6">
+                    <h2 class="text-2xl font-bold mb-6">Récapitulatif</h2>
+
+                    {% set subtotal = cart|reduce((s, i) => s + i.price * i.quantity, 0) %}
+
+                    <div class="space-y-3 text-lg">
+                        <div class="flex justify-between">
+                            <span>Sous-total</span>
+                            <span>{{ subtotal|number_format(2, ',', ' ') }} DT</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Livraison</span>
+                            <span id="shipping-cost" class="text-green-600">Gratuit</span>
+                        </div>
+                        <div class="border-t pt-4 font-bold text-xl flex justify-between">
+                            <span>Total à payer</span>
+                            <span id="total-price" class="text-indigo-600">
+                                {{ subtotal|number_format(2, ',', ' ') }} DT
+                            </span>
+                        </div>
+                    </div>
+
+                    <button onclick="proceedToPayment()" class="mt-8 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-lg text-lg transition">
+                        Continuer vers le paiement →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const subtotal = {{ subtotal }};
+        const cartData = {{ cart|json_encode|raw }};
+
+        // Mise à jour prix livraison
+        document.querySelectorAll('input[name="shipping"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                const cost = radio.value === 'express' ? 15 : 0;
+                const total = subtotal + cost;
+
+                document.getElementById('shipping-cost').textContent = cost === 0 ? 'Gratuit' : cost + ' DT';
+                document.getElementById('shipping-cost').className = cost === 0 ? 'text-green-600 font-medium' : 'font-medium';
+
+                document.getElementById('total-price').textContent = total.toFixed(2).replace('.', ',') + ' DT';
+            });
+        });
+
+        // Style paiement
+        document.querySelectorAll('.payment-method').forEach(el => {
+            el.addEventListener('click', () => {
+                document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+                el.classList.add('selected');
+                el.querySelector('input').checked = true;
+            });
+        });
+
+        function proceedToPayment() {
+            const form = document.getElementById('checkout-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const data = new FormData(form);
+            const shippingCost = document.querySelector('input[name="shipping"]:checked').value === 'express' ? 15 : 0;
+            const total = subtotal + shippingCost;
+            const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+            // On sauvegarde TOUT dans la session
+            data.append('cart', JSON.stringify({{ cart|json_encode|raw }}));
+            data.append('total', total);
+            data.append('shipping_cost', shippingCost);
+            data.append('payment_method', paymentMethod);
+
+            fetch('{{ path('checkout_save_temp') }}', {
+                method: 'POST',
+                body: data
+            })
+                .then(() => {
+                    // Redirection propre sans query string dégueulasse
+                    if (paymentMethod === 'cod') {
+                        window.location.href = '{{ path('checkout_cod') }}';
+                    } else {
+                        window.location.href = '{{ path('checkout_card') }}';
+                    }
+                });
+        }
+    </script>
+{% endblock %}

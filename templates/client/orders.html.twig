@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes Commandes - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <div class="container mx-auto px-4 py-12">
+        <h1 class="text-3xl font-bold text-center mb-12">Mes Commandes</h1>
+
+        {% if orders|length > 0 %}
+            <div class="space-y-8">
+                {% for order in orders %}
+                    <div class="bg-white rounded-xl shadow-lg p-8">
+                        <div class="flex flex-col md:flex-row justify-between items-start mb-6 gap-6">
+                            <div>
+                                <p class="text-lg font-semibold">Commande #{{ order.id }}</p>
+                                <p class="text-gray-600">Date : {{ order.date|date('d/m/Y à H:i') }}</p>
+                                <p class="text-gray-600">Statut :
+                                    <span class="inline-block px-3 py-1 rounded-full text-sm font-medium
+                                        {% if order.status == 'en_attente' %}bg-yellow-100 text-yellow-800
+                                        {% elseif order.status == 'payee' %}bg-green-100 text-green-800
+                                        {% elseif order.status == 'expediee' %}bg-blue-100 text-blue-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ order.status|replace({'_': ' '})|title }}
+                                    </span>
+                                </p>
+                                <p class="text-gray-600">Paiement : {{ order.paymentMethod }}</p>
+                                {% if order.shippingCost > 0 %}
+                                    <p class="text-gray-600">Livraison : {{ order.shippingCost|number_format(2, ',', ' ') }} DT ({{ order.shippingMethod }})</p>
+                                {% endif %}
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold text-indigo-600">
+                                    {{ order.total|number_format(2, ',', ' ') }} DT
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Adresse de livraison -->
+                        <div class="border-t pt-6 mb-6 text-gray-700">
+                            <p class="font-semibold mb-2">Livré à :</p>
+                            <p>{{ order.firstname }} {{ order.lastname }}</p>
+                            <p>{{ order.address }}</p>
+                            <p>{{ order.postal }} {{ order.city }}, {{ order.country }}</p>
+                            <p>Téléphone : {{ order.phone }}</p>
+                        </div>
+
+                        <!-- Produits commandés -->
+                        <div class="border-t pt-6">
+                            <h3 class="font-semibold mb-4">Produits commandés</h3>
+                            {% if order.commandeProducts|length > 0 %}
+                                <div class="space-y-4">
+                                    {% for item in order.commandeProducts %}
+                                        <div class="flex items-center justify-between py-3 border-b border-gray-100 last:border-0">
+                                            <div class="flex items-center gap-4">
+                                                <!-- Pas d'image stockée dans commande_product → placeholder ou rien -->
+                                                <div class="w-16 h-16 bg-gray-200 border-2 border-dashed rounded-lg"></div>
+                                                <div>
+                                                    <p class="font-medium">{{ item.productName }}</p>
+                                                    <p class="text-sm text-gray-600">Quantité : {{ item.quantity }}</p>
+                                                    <p class="text-sm text-gray-600">Prix unitaire : {{ item.price|number_format(2, ',', ' ') }} DT</p>
+                                                </div>
+                                            </div>
+                                            <p class="font-medium text-indigo-600">
+                                                {{ (item.price * item.quantity)|number_format(2, ',', ' ') }} DT
+                                            </p>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-gray-500">Aucun produit dans cette commande.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-center text-gray-500 text-xl py-20">
+                Vous n'avez pas encore passé de commande.
+                <a href="{{ path('product_list') }}" class="text-indigo-600 hover:underline ml-2">Découvrir nos produits</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

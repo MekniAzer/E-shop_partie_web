@@ -1,0 +1,133 @@
+{% extends 'base2.html.twig' %}
+
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block body %}
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Chiffre d'affaires</p>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">{{ totalSales|number_format(2, ',', ' ') }} DT</p>
+                    <p class="mt-2 text-sm text-green-600 flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> +12% vs hier
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-primary-100 flex items-center justify-center">
+                    <i class="fas fa-coins text-2xl text-primary-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Répète pour Commandes, Clients, Conversion (même structure) -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Commandes</p>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">{{ totalOrders }}</p>
+                    <p class="mt-2 text-sm text-green-600 flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> +8% vs hier
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                    <i class="fas fa-shopping-cart text-2xl text-green-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Clients</p>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">{{ totalClients }}</p>
+                    <p class="mt-2 text-sm text-red-600 flex items-center">
+                        <i class="fas fa-arrow-down mr-1"></i> -2% vs hier
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <i class="fas fa-users text-2xl text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Taux de conversion</p>
+                    <p class="mt-2 text-3xl font-bold text-gray-900">{{ conversionRate }}%</p>
+                    <p class="mt-2 text-sm text-green-600 flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> +0.5% vs hier
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center">
+                    <i class="fas fa-chart-line text-2xl text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commandes récentes & Produits populaires -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Commandes récentes -->
+        <div class="bg-white rounded-xl shadow-sm">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-semibold text-gray-800">Commandes récentes</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">N°</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Client</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Montant</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                    {% for order in recentOrders %}
+                        <tr>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-900">#{{ order.id }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">{{ order.firstname }} {{ order.lastname }}</td>
+                            <td class="px-6 py-4">
+                                <span class="px-3 py-1 text-xs font-medium rounded-full
+                                    {% if order.status == 'en_attente' %}bg-yellow-100 text-yellow-800
+                                    {% elseif order.status == 'payee' %}bg-green-100 text-green-800
+                                    {% elseif order.status == 'expediee' %}bg-blue-100 text-blue-800
+                                    {% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ order.status|replace({'_': ' '})|title }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ order.total|number_format(2, ',', ' ') }} DT</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Produits populaires -->
+        <div class="bg-white rounded-xl shadow-sm">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-semibold text-gray-800">Produits populaires</h2>
+            </div>
+            <div class="p-6 space-y-4">
+                {% for product in topProducts %}
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-gray-200 border-2 border-dashed rounded-xl flex items-center justify-center">
+                            <i class="fas fa-image text-gray-400 text-2xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-medium text-gray-900">{{ product.name }}</h3>
+                            <p class="text-sm text-gray-500">{{ product.category }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-medium text-gray-900">{{ product.price|number_format(2, ',', ' ') }} DT</p>
+                            <p class="text-sm text-green-600">+{{ product.salesCount|default(0) }} ventes</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

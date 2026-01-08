@@ -1,0 +1,200 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <!-- Navigation -->
+
+
+    <!-- Page Content -->
+    <div class="container mx-auto px-4 py-12">
+        <div class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">Connectez-vous</h1>
+                <p class="text-gray-600">Accédez à votre compte pour gérer vos commandes</p>
+            </div>
+
+            {# ==================== FLASH MESSAGES ==================== #}
+            {% for label, messages in app.flashes %}
+                {% set bg = label == 'success' ? 'green' : (label == 'error' ? 'red' : 'blue') %}
+                {% set icon = label == 'success' ? 'check-circle' : (label == 'error' ? 'exclamation-triangle' : 'info-circle') %}
+                {% for message in messages %}
+                    <div class="bg-{{ bg }}-100 border border-{{ bg }}-400 text-{{ bg }}-700 px-4 py-3 rounded mb-4 flex items-center">
+                        <i class="fas fa-{{ icon }} mr-2"></i>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+            {# ==================== SYMFONY AUTH ERROR ==================== #}
+            {% if error %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <span>{{ error.messageKey|trans(error.messageData, 'security') }}</span>
+                </div>
+            {% endif %}
+
+            {# ==================== LOGIN FORM ==================== #}
+            <form method="POST" action="{{ path('app_login') }}" class="space-y-6">
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input
+                                type="email"
+                                id="email"
+                                name="_username"
+                                value="{{ last_username }}"
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="votre@email.com"
+                                autocomplete="email"
+                        />
+                    </div>
+
+                    <div class="relative">
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                        <input
+                                type="password"
+                                id="password"
+                                name="_password"
+                                required
+                                class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="••••••••"
+                                autocomplete="current-password"
+                        />
+                        <button type="button" class="password-toggle absolute right-3 top-9 text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <input type="checkbox"
+                                   id="remember"
+                                   name="_remember_me"
+                                   class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"/>
+                            <label for="remember" class="ml-2 block text-sm text-gray-700">Se souvenir de moi</label>
+                        </div>
+                        <a href="{{ path('app_forgot_password') }}"
+                           class="text-sm text-indigo-600 hover:text-indigo-500">Mot de passe oublié ?</a>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+                    Se connecter
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-600">
+                    Pas encore de compte ?
+                    <a href="{{ path('app_signup') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">Inscrivez-vous</a>
+                </p>
+            </div>
+
+            <!-- Social login -->
+            <div class="mt-6">
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span class="px-2 bg-white text-gray-500">Ou connectez-vous avec</span>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-2 gap-3">
+                    <a href="#"
+                       class="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        <i class="fab fa-google text-red-500"></i>
+                        <span class="ml-2">Google</span>
+                    </a>
+                    <a href="#"
+                       class="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        <i class="fab fa-facebook-f text-blue-600"></i>
+                        <span class="ml-2">Facebook</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12 mt-16">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">E-Shop Pro</h3>
+                    <p class="text-gray-400">
+                        Votre boutique en ligne préférée pour des produits de qualité à prix abordables.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Liens rapides</h4>
+                    <ul class="space-y-2">
+                        <li><a href="{{ path('home') }}" class="text-gray-400 hover:text-white">Accueil</a></li>
+                        <li><a href="{{ path('product_list') }}" class="text-gray-400 hover:text-white">Boutique</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Nouveautés</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Catégories</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Électronique</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Mode</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Maison</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Livres</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Newsletter</h4>
+                    <p class="text-gray-400 mb-2">Inscrivez-vous pour recevoir nos offres spéciales</p>
+                    <form class="flex">
+                        <input type="email" placeholder="Votre email"
+                               class="px-4 py-2 rounded-l-lg focus:outline-none text-gray-800 w-full"/>
+                        <button type="submit"
+                                class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-r-lg">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>© {{ "now"|date("Y") }} E-Shop Pro. Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+
+    {# ==================== PASSWORD TOGGLE SCRIPT ==================== #}
+    <script>
+        document.querySelectorAll('.password-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.parentElement.querySelector('input');
+                const icon = btn.querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.classList.replace('fa-eye', 'fa-eye-slash');
+                } else {
+                    input.type = 'password';
+                    icon.classList.replace('fa-eye-slash', 'fa-eye');
+                }
+            });
+        });
+    </script>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .form-input:focus,
+        input:focus {
+            border-color: #4f46e5 !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+    </style>
+{% endblock %}

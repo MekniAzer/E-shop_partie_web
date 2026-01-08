@@ -1,0 +1,329 @@
+{# templates/product/detail.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.name }} - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <div class="container mx-auto px-4 py-12">
+        <div class="flex flex-col lg:flex-row gap-10">
+
+            <!-- Image -->
+            <div class="lg:w-1/2">
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <img src="{{ product.image|default('https://via.placeholder.com/640x360') }}"
+                         alt="{{ product.name }}"
+                         class="w-full h-auto object-cover max-h-96 mx-auto">
+                </div>
+            </div>
+
+            <!-- Info + Buttons -->
+            <div class="lg:w-1/2">
+                <div class="bg-white p-8 rounded-xl shadow-lg">
+                    <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ product.name }}</h1>
+
+                    <!-- Rating moyen -->
+                    {% set totalRating = product.reviews|reduce((sum, r) => sum + r.rating, 0) %}
+                    {% set avgRating = product.reviews|length > 0 ? totalRating / product.reviews|length : 0 %}
+                    {% set fullStars = avgRating|round(0, 'floor') %}
+                    {% set hasHalf = (avgRating - fullStars) >= 0.5 %}
+
+                    <div class="flex items-center mb-6">
+                        <div class="flex">
+                            {% for i in 1..5 %}
+                                {% if i <= fullStars %}
+                                    <i class="fas fa-star text-yellow-500"></i>
+                                {% elseif i == fullStars + 1 and hasHalf %}
+                                    <i class="fas fa-star-half-alt text-yellow-500"></i>
+                                {% else %}
+                                    <i class="far fa-star text-yellow-500"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="ml-3 text-gray-600">
+                            ({{ product.reviews|length }} avis{% if product.reviews|length > 1 %}s{% endif %})
+                        </span>
+                    </div>
+
+                    <!-- Prix + réduction -->
+                    <div class="mb-8">
+                        <span class="text-4xl font-bold text-indigo-600">
+                            {{ product.price|number_format(2, ',', ' ') }} DT
+                        </span>
+                        {% if product.discount > 0 %}
+                            {% set oldPrice = product.price / (1 - product.discount / 100) %}
+                            <span class="text-xl text-gray-500 line-through ml-4">
+                                {{ oldPrice|number_format(2, ',', ' ') }} DT
+                            </span>
+                            <span class="ml-3 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
+                                -{{ product.discount }}%
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <p class="text-gray-700 mb-8 leading-relaxed">{{ product.description|nl2br }}</p>
+
+                    <div class="mb-8">
+                        <span class="inline-block bg-indigo-100 text-indigo-800 px-4 py-2 rounded-full text-sm font-medium">
+                            {{ product.category }}
+                        </span>
+                    </div>
+
+                    <!-- Quantité -->
+                    <div class="mb-8">
+                        <h3 class="font-semibold text-lg mb-4">Quantité</h3>
+                        <div class="flex items-center gap-4">
+                            <button type="button" id="decrease-qty" class="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-lg text-xl">-</button>
+                            <input type="number" id="quantity" value="1" min="1" max="{{ product.stock }}"
+                                   class="w-24 h-12 text-center border border-gray-300 rounded-lg text-lg font-medium">
+                            <button type="button" id="increase-qty" class="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-lg text-xl">+</button>
+                            <span class="ml-6 text-green-600 font-medium">{{ product.stock }} en stock</span>
+                        </div>
+                    </div>
+
+                    <!-- Boutons -->
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button type="button" id="add-to-cart-btn"
+                                class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-lg font-semibold text-lg transition flex items-center justify-center
+                                {% if not app.user %}show-login-popup{% else %}add-to-cart-logged{% endif %}">
+                            <i class="fas fa-shopping-cart mr-3"></i>Ajouter au panier
+                        </button>
+                        <button type="button" id="buy-now-btn"
+                                class="flex-1 bg-gray-900 hover:bg-black text-white py-4 rounded-lg font-semibold text-lg transition flex items-center justify-center
+                                {% if not app.user %}show-login-popup{% else %}add-to-cart-logged{% endif %}">
+                            <i class="fas fa-bolt mr-3"></i>Acheter maintenant
+                        </button>
+                    </div>
+
+                    <div class="mt-10 pt-8 border-t border-gray-200 text-sm text-gray-600 space-y-3">
+                        <div class="flex items-center"><i class="fas fa-truck mr-3 text-indigo-600"></i>Livraison gratuite dès 100 DT</div>
+                        <div class="flex items-center"><i class="fas fa-undo mr-3 text-indigo-600"></i>Retour gratuit sous 30 jours</div>
+                        <div class="flex items-center"><i class="fas fa-shield-alt mr-3 text-indigo-600"></i>Paiement 100% sécurisé</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Avis -->
+        <div id="reviews-section" class="mt-16 bg-white rounded-xl shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-8">Avis clients ({{ product.reviews|length }})</h2>
+
+            <!-- Formulaire d'avis (seulement si connecté) -->
+            {% if app.user %}
+                <div class="mb-12 p-6 bg-gray-50 rounded-lg">
+                    <h3 class="text-xl font-semibold mb-4">Laisser un avis</h3>
+                    <form id="review-form">
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Votre note</label>
+                            <div class="flex gap-2 text-3xl cursor-pointer" id="rating-stars">
+                                {% for i in 1..5 %}
+                                    <i class="far fa-star text-yellow-500 hover:text-yellow-600" data-value="{{ i }}"></i>
+                                {% endfor %}
+                            </div>
+                            <input type="hidden" name="rating" id="rating-value" required min="1" max="5">
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="title" class="block text-sm font-medium mb-2">Titre de l'avis</label>
+                            <input type="text" name="title" id="title" required
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="content" class="block text-sm font-medium mb-2">Votre commentaire</label>
+                            <textarea name="content" id="content" rows="4" required
+                                      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition">
+                            Publier l'avis
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <p class="mb-8 text-center text-gray-600">
+                    <a href="{{ path('app_login') }}" class="text-indigo-600 underline">Connectez-vous</a> pour laisser un avis.
+                </p>
+            {% endif %}
+
+            <!-- Liste des avis -->
+            {% if product.reviews|length == 0 %}
+                <p class="text-gray-500 text-center py-8">Aucun avis pour le moment. Soyez le premier à donner votre avis !</p>
+            {% else %}
+                {% for review in product.reviews %}
+                    <div class="border-b border-gray-200 pb-8 mb-8 last:border-0 last:mb-0 last:pb-0">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-lg">{{ review.author|default('Anonyme') }}</h4>
+                            <span class="text-sm text-gray-500">{{ review.createdAt|date('d/m/Y') }}</span>
+                        </div>
+
+                        <div class="flex items-center mt-2">
+                            {% for i in 1..5 %}
+                                <i class="fas fa-star {{ i <= review.rating ? 'text-yellow-500' : 'text-gray-300' }}"></i>
+                            {% endfor %}
+                        </div>
+
+                        <h5 class="font-medium text-lg mt-4 mb-2">{{ review.title }}</h5>
+                        <p class="text-gray-700 leading-relaxed">{{ review.content|nl2br }}</p>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Popup connexion -->
+    <div id="lol-login-popup" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-6 p-10 relative border border-gray-200 transform scale-95 transition-all duration-300">
+            <button type="button" class="absolute top-4 right-6 text-gray-400 hover:text-gray-700 text-3xl font-light">×</button>
+            <div class="text-center">
+                <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-user-lock text-4xl text-indigo-600"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-3">Connexion requise</h2>
+                <p class="text-gray-600 mb-10">Connecte-toi pour ajouter au panier ou laisser un avis</p>
+                <div class="space-y-4">
+                    <a href="{{ path('app_login') }}" class="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-xl transition shadow-lg">
+                        Se connecter
+                    </a>
+                    <a href="{{ path('app_signup') }}" class="block w-full border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 font-semibold py-4 rounded-xl transition">
+                        Créer un compte
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        const productId = {{ product.id }};
+        const productName = "{{ product.name|escape('js') }}";
+        const productPrice = {{ product.price }};
+        const productImage = "{{ product.image|default('')|escape('js') }}";
+        const stock = {{ product.stock }};
+
+        // Gestion quantité
+        document.getElementById('increase-qty')?.addEventListener('click', () => {
+            const input = document.getElementById('quantity');
+            if (parseInt(input.value) < stock) input.value = parseInt(input.value) + 1;
+        });
+        document.getElementById('decrease-qty')?.addEventListener('click', () => {
+            const input = document.getElementById('quantity');
+            if (parseInt(input.value) > 1) input.value = parseInt(input.value) - 1;
+        });
+
+        // Popup connexion
+        const popup = document.getElementById('lol-login-popup');
+        document.querySelectorAll('.show-login-popup').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.preventDefault();
+                popup.classList.remove('hidden');
+                setTimeout(() => popup.querySelector('div').classList.replace('scale-95', 'scale-100'), 10);
+            });
+        });
+        popup.addEventListener('click', e => {
+            if (e.target === popup || e.target.tagName === 'BUTTON') {
+                popup.querySelector('div').classList.replace('scale-100', 'scale-95');
+                setTimeout(() => popup.classList.add('hidden'), 300);
+            }
+        });
+
+        // Étoiles cliquables pour avis
+        const ratingStars = document.querySelector('#rating-stars');
+        const ratingInput = document.getElementById('rating-value');
+        if (ratingStars) {
+            ratingStars.addEventListener('click', e => {
+                if (e.target.classList.contains('fa-star')) {
+                    const value = e.target.dataset.value;
+                    ratingInput.value = value;
+
+                    document.querySelectorAll('#rating-stars i').forEach((star, i) => {
+                        if (i < value) {
+                            star.classList.replace('far', 'fas');
+                            star.classList.add('text-yellow-600');
+                        } else {
+                            star.classList.replace('fas', 'far');
+                            star.classList.remove('text-yellow-600');
+                        }
+                    });
+                }
+            });
+        }
+
+        // Soumission avis via AJAX
+        const reviewForm = document.getElementById('review-form');
+
+        if (reviewForm) {
+            reviewForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const formData = new FormData(reviewForm);
+
+                try {
+                    const response = await fetch('{{ path('review_add') }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: formData
+                    });
+
+                    // Sécurité serveur
+                    if (!response.ok) {
+                        const text = await response.text();
+                        console.error('Erreur serveur:', text);
+                        alert('Erreur serveur');
+                        return;
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert(data.message || 'Erreur inconnue');
+                    }
+
+                } catch (error) {
+                    console.error(error);
+                    alert('Erreur réseau');
+                }
+            });
+        }
+
+        // Ajout au panier (connecté)
+        {% if app.user %}
+        document.querySelectorAll('.add-to-cart-logged').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const qty = parseInt(document.getElementById('quantity').value || 1);
+
+                fetch('{{ path('cart_add') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: productId,
+                        name: productName,
+                        price: productPrice,
+                        image: productImage,
+                        quantity: qty
+                    })
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert(qty + ' × ' + productName + ' ajouté(s) au panier !');
+                            if (btn.id === 'buy-now-btn') {
+                                window.location.href = '{{ path('cart_show') }}';
+                            } else {
+                                location.reload();
+                            }
+                        }
+                    });
+            });
+        });
+        {% endif %}
+    </script>
+{% endblock %}

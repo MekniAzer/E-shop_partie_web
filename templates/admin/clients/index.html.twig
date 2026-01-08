@@ -1,0 +1,276 @@
+{% extends 'base2.html.twig' %}
+
+{% block page_title %}Clients{% endblock %}
+
+{% block body %}
+    <div x-data="clientsManager()" x-init="init()" class="p-6">
+
+        <!-- HEADER -->
+        <div class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Gestion des Clients</h1>
+                <p class="text-gray-600 mt-2">
+                    Tous vos clients enregistrés (<span x-text="clients.length"></span> client<span x-text="clients.length > 1 ? 's' : ''"></span>)
+                </p>
+
+                <!-- Barre de recherche live -->
+                <div class="mt-6 max-w-md">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-3.5 text-gray-400 text-lg"></i>
+                        <input type="text" x-model.debounce.50ms="searchQuery" placeholder="Rechercher un client instantanément..."
+                               class="w-full pl-12 pr-4 py-3.5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition-shadow">
+                        <div x-show="searchQuery.length > 0" class="absolute right-4 top-4">
+                            <i class="fas fa-spinner fa-spin text-indigo-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" @click="createModal = true" class="flex items-center px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow transition">
+                <i class="fas fa-plus mr-2"></i> Nouveau client
+            </button>
+        </div>
+
+        <!-- TABLE -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Client</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Téléphone</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Commandes</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Inscrit le</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                    </thead>
+
+                    <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="clients.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fas fa-users text-4xl mb-4 text-gray-300"></i>
+                                <p x-text="searchQuery ? 'Aucun client trouvé pour cette recherche' : 'Aucun client enregistré'"></p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="client in clients" :key="client.id">
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-12 w-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+                                        <span x-text="client.firstname.charAt(0).toUpperCase() + client.lastname.charAt(0).toUpperCase()"></span>
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" x-text="client.firstname + ' ' + client.lastname"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-900" x-text="client.email"></td>
+                            <td class="px-6 py-4 text-sm text-gray-500" x-text="client.phone || 'Non renseigné'"></td>
+                            <td class="px-6 py-4 text-center">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium"
+                                          :class="client.nbCommandes > 10 ? 'bg-green-100 text-green-800' : client.nbCommandes > 0 ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'">
+                                        <i class="fas fa-shopping-cart mr-1"></i>
+                                        <span x-text="client.nbCommandes || 0"></span>
+                                    </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500" x-text="client.createdAt"></td>
+                            <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 text-xs font-medium rounded-full"
+                                          :class="client.isVerified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'">
+                                        <span x-text="client.isVerified ? 'Vérifié' : 'Non vérifié'"></span>
+                                    </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-center space-x-4">
+                                    <button type="button" @click="selectedClient = client; showDetail = true" class="text-gray-600 hover:text-gray-900" title="Voir les détails">
+                                        <i class="fas fa-eye text-lg"></i>
+                                    </button>
+                                    <button type="button" @click="selectedClient = { ...client }; showEdit = true" class="text-indigo-600 hover:text-indigo-900" title="Modifier">
+                                        <i class="fas fa-edit text-lg"></i>
+                                    </button>
+                                    <button type="button" @click="archiveClient(client)" class="text-amber-600 hover:text-amber-800" title="Archiver" x-show="!client.isArchived">
+                                        <i class="fas fa-archive text-lg"></i>
+                                    </button>
+                                    <span class="text-amber-600 text-sm font-medium flex items-center" x-show="client.isArchived">
+                                            <i class="fas fa-archive mr-1"></i> Archivé
+                                        </span>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MODALE AJOUT CLIENT -->
+        <div x-show="createModal" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="createModal = false">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Ajouter un nouveau client</h3>
+                    <button type="button" @click="createModal = false" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form action="{{ path('admin_client_new') }}" method="post" class="p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Prénom *</label><input type="text" name="firstname" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label><input type="text" name="lastname" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Email *</label><input type="email" name="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Téléphone</label><input type="text" name="phone" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Mot de passe *</label><input type="password" name="password" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-2">Adresse complète</label><textarea name="address" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea></div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-4">
+                        <button type="button" @click="createModal = false" class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
+                        <button type="submit" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow"><i class="fas fa-save mr-2"></i>Créer le client</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODALE DÉTAIL CLIENT -->
+        <div x-show="showDetail" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="showDetail = false; selectedClient = null">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Détails du client</h3>
+                    <button type="button" @click="showDetail = false; selectedClient = null" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <template x-if="selectedClient">
+                    <div class="p-8">
+                        <div class="flex items-center mb-6">
+                            <div class="flex-shrink-0 h-20 w-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-3xl">
+                                <span x-text="selectedClient.firstname.charAt(0).toUpperCase() + selectedClient.lastname.charAt(0).toUpperCase()"></span>
+                            </div>
+                            <div class="ml-6">
+                                <h4 class="text-xl font-semibold text-gray-900" x-text="selectedClient.firstname + ' ' + selectedClient.lastname"></h4>
+                                <p class="text-gray-600" x-text="selectedClient.email"></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                            <div><p class="text-sm text-gray-500">Téléphone</p><p class="font-medium" x-text="selectedClient.phone || 'Non renseigné'"></p></div>
+                            <div><p class="text-sm text-gray-500">Inscrit le</p><p class="font-medium" x-text="selectedClient.createdAt"></p></div>
+                            <div><p class="text-sm text-gray-500">Nombre de commandes</p><p class="font-medium" x-text="selectedClient.nbCommandes || 0"></p></div>
+                            <div><p class="text-sm text-gray-500">Statut</p><p class="font-medium" :class="selectedClient.isVerified ? 'text-green-800' : 'text-yellow-800'" x-text="selectedClient.isVerified ? 'Vérifié' : 'Non vérifié'"></p></div>
+                            <div class="md:col-span-2">
+                                <p class="text-sm text-gray-500">Adresse</p>
+                                <p class="font-medium" x-text="(selectedClient.address && selectedClient.address.trim() !== '') ? selectedClient.address.trim() : 'Non renseignée'"></p>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-end">
+                            <button type="button" @click="showDetail = false; selectedClient = null" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Fermer</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- MODALE ÉDITION CLIENT -->
+        <div x-show="showEdit" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="showEdit = false; selectedClient = null">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Modifier le client</h3>
+                    <button type="button" @click="showEdit = false; selectedClient = null" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <template x-if="selectedClient">
+                    <form :action="'{{ path('admin_client_edit', {'id': 'PLACEHOLDER'}) }}'.replace('PLACEHOLDER', selectedClient.id)" method="post" class="p-8">
+                        <input type="hidden" name="_token" value="{{ csrf_token('edit') }}">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div><label class="block text-sm font-medium text-gray-700 mb-2">Prénom *</label><input type="text" name="firstname" :value="selectedClient.firstname" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label><input type="text" name="lastname" :value="selectedClient.lastname" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-2">Email *</label><input type="email" name="email" :value="selectedClient.email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-2">Téléphone</label><input type="text" name="phone" :value="selectedClient.phone || ''" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-2">Nouveau mot de passe (laisser vide)</label><input type="password" name="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Adresse complète</label>
+                                <textarea name="address" rows="3" x-model="selectedClient.address" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-end space-x-4">
+                            <button type="button" @click="showEdit = false; selectedClient = null" class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
+                            <button type="submit" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow"><i class="fas fa-save mr-2"></i>Enregistrer</button>
+                        </div>
+                    </form>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function clientsManager() {
+            return {
+                createModal: false,
+                showDetail: false,
+                showEdit: false,
+                searchQuery: '',
+                selectedClient: null,
+                originalClients: {{ clients|json_encode|raw }},
+                clients: {{ clients|json_encode|raw }},
+                csrfToken: '{{ csrf_token('archive') }}',
+
+                async archiveClient(client) {
+                    if (!confirm(`Archiver ${client.firstname} ${client.lastname} ?`)) return;
+
+                    const url = `{{ path('admin_client_archive', {'id': 'PLACEHOLDER'}) }}`.replace('PLACEHOLDER', client.id);
+
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ _token: this.csrfToken })
+                        });
+
+                        if (!response.ok) {
+                            alert(`Erreur HTTP ${response.status}`);
+                            return;
+                        }
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            const updateList = (list) => {
+                                const idx = list.findIndex(c => c.id === client.id);
+                                if (idx !== -1) list[idx].isArchived = true;
+                            };
+                            updateList(this.clients);
+                            updateList(this.originalClients);
+                            alert('Client archivé avec succès !');
+                        } else {
+                            alert(result.message || 'Échec de l\'archivage');
+                        }
+                    } catch (e) {
+                        alert('Erreur réseau');
+                    }
+                },
+
+                init() {
+                    this.$watch('searchQuery', value => {
+                        const q = value.toLowerCase().trim();
+                        this.clients = q
+                            ? this.originalClients.filter(c =>
+                                (c.firstname || '').toLowerCase().includes(q) ||
+                                (c.lastname || '').toLowerCase().includes(q) ||
+                                (c.email || '').toLowerCase().includes(q) ||
+                                (c.phone || '').toLowerCase().includes(q)
+                            )
+                            : this.originalClients;
+                    });
+                }
+            }
+        }
+    </script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base2.html.twig' %}
+
+{% block page_title %}Toutes les Notifications{% endblock %}
+
+{% block body %}
+    <div class="bg-white rounded-xl shadow-sm p-6">
+        <h2 class="text-2xl font-bold mb-6">Notifications récentes</h2>
+        <div class="space-y-4">
+            {% for notif in recentNotifications %}
+                <div class="flex items-start space-x-4 p-4 border rounded-lg">
+                    <div class="w-10 h-10 rounded-full {{ notif.bg }} flex items-center justify-center flex-shrink-0">
+                        <i class="{{ notif.icon }} {{ notif.color }}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">{{ notif.title }}</p>
+                        <p class="text-sm text-gray-600">{{ notif.message }}</p>
+                        <p class="text-xs text-gray-400 mt-1">
+                            {% if notif.time %}
+                                {{ notif.time|date('d/m/Y à H:i') }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

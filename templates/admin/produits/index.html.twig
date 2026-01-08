@@ -1,0 +1,324 @@
+{% extends 'base2.html.twig' %}
+
+{% block page_title %}Produits{% endblock %}
+
+{% block body %}
+    <div x-data="productsManager()" x-init="init()" class="p-6">
+
+        <!-- HEADER -->
+        <div class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Produits</h1>
+                <p class="text-gray-600 mt-2">
+                    Gérer l'inventaire de votre boutique (<span x-text="products.length"></span> produit<span x-text="products.length > 1 ? 's' : ''"></span>)
+                </p>
+
+                <!-- Recherche live -->
+                <div class="mt-6 max-w-md">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-3.5 text-gray-400 text-lg"></i>
+                        <input type="text" x-model.debounce.50ms="searchQuery" placeholder="Rechercher un produit..."
+                               class="w-full pl-12 pr-4 py-3.5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition-shadow">
+                        <div x-show="searchQuery.length > 0" class="absolute right-4 top-4">
+                            <i class="fas fa-spinner fa-spin text-indigo-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" @click="createModal = true" class="flex items-center px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow transition">
+                <i class="fas fa-plus mr-2"></i> Ajouter un produit
+            </button>
+        </div>
+
+        <!-- TABLEAU -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Produit</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Prix</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Promotion</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="products.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fas fa-box-open text-4xl mb-4 text-gray-300"></i>
+                                <p x-text="searchQuery ? 'Aucun produit trouvé' : 'Aucun produit enregistré'"></p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="product in products" :key="product.id">
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-12 w-12">
+                                        <img class="h-12 w-12 rounded-lg object-cover"
+                                             :src="product.image || '{{ asset('uploads/products/placeholder.jpg') }}'"
+                                             :alt="product.name">
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" x-text="product.name"></div>
+                                        <div class="text-sm text-gray-500">ID: <span x-text="product.id"></span></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm">
+                                <template x-if="product.discount > 0">
+                                    <div>
+                                        <span class="line-through text-gray-500" x-text="product.price.toFixed(2).replace('.', ',') + ' DT'"></span>
+                                        <span class="ml-2 text-lg font-bold text-green-600" x-text="product.getDiscountedPrice.toFixed(2).replace('.', ',') + ' DT'"></span>
+                                    </div>
+                                </template>
+                                <template x-else>
+                                    <span class="font-medium" x-text="product.price.toFixed(2).replace('.', ',') + ' DT'"></span>
+                                </template>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <template x-if="product.discount > 0">
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                            <i class="fas fa-tag mr-1"></i> -<span x-text="product.discount"></span>%
+                                        </span>
+                                </template>
+                                <template x-else>
+                                    <span class="text-gray-400 text-xs">Aucune</span>
+                                </template>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-center" x-text="product.stock"></td>
+                            <td class="px-6 py-4 text-sm text-gray-500 text-center" x-text="product.category || 'Non classé'"></td>
+                            <td class="px-6 py-4 text-center">
+                                <template x-if="product.stock > 20">
+                                    <span class="px-3 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">En stock</span>
+                                </template>
+                                <template x-else-if="product.stock > 0">
+                                    <span class="px-3 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Stock faible</span>
+                                </template>
+                                <template x-else>
+                                    <span class="px-3 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Rupture</span>
+                                </template>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-center space-x-4">
+                                    <button type="button" @click="selectedProduct = product; showDetail = true" class="text-gray-600 hover:text-gray-900" title="Voir">
+                                        <i class="fas fa-eye text-lg"></i>
+                                    </button>
+                                    <button type="button" @click="selectedProduct = { ...product }; showEdit = true" class="text-indigo-600 hover:text-indigo-900" title="Modifier">
+                                        <i class="fas fa-edit text-lg"></i>
+                                    </button>
+                                    <button type="button" @click="deleteProduct(product)" class="text-red-600 hover:text-red-900" title="Supprimer">
+                                        <i class="fas fa-trash text-lg"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MODALE AJOUT -->
+        <div x-show="createModal" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="createModal = false">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Ajouter un produit</h3>
+                    <button type="button" @click="createModal = false" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form action="{{ path('admin_produit_new') }}" method="post" class="p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label><input type="text" name="name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Prix *</label><input type="number" step="0.01" name="price" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Stock *</label><input type="number" name="stock" required min="0" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Catégorie</label><select name="category" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Choisir</option>
+                                <option>Électronique</option>
+                                <option>Mode</option>
+                                <option>Maison</option>
+                                <option>Livres</option>
+                                <option>Sport</option>
+                            </select></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-2">Réduction (%)</label><input type="number" name="discount" min="0" max="100" value="0" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                        <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-2">Description</label><textarea name="description" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea></div>
+                        <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-2">Image (URL)</label><input type="url" name="image" placeholder="https://exemple.com/image.jpg" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-4">
+                        <button type="button" @click="createModal = false" class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
+                        <button type="submit" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODALE DÉTAIL -->
+        <div x-show="showDetail" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="showDetail = false; selectedProduct = null">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Détails du produit</h3>
+                    <button type="button" @click="showDetail = false; selectedProduct = null" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <template x-if="selectedProduct">
+                    <div class="p-8">
+                        <div class="flex items-center mb-6">
+                            <img class="h-24 w-24 rounded-lg object-cover" :src="selectedProduct.image || '{{ asset('uploads/products/placeholder.jpg') }}'" :alt="selectedProduct.name">
+                            <div class="ml-6">
+                                <h4 class="text-2xl font-bold" x-text="selectedProduct.name"></h4>
+                                <p class="text-gray-600" x-text="selectedProduct.category || 'Non classé'"></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div><p class="text-sm text-gray-500">Prix</p><p class="text-lg font-medium" x-text="selectedProduct.price.toFixed(2).replace('.', ',') + ' DT'"></p></div>
+                            <div><p class="text-sm text-gray-500">Promotion</p><p class="text-lg font-medium" x-text="selectedProduct.discount > 0 ? '-' + selectedProduct.discount + '%' : 'Aucune'"></p></div>
+                            <div><p class="text-sm text-gray-500">Stock</p><p class="text-lg font-medium" x-text="selectedProduct.stock"></p></div>
+                            <div><p class="text-sm text-gray-500">Statut</p><p class="text-lg font-medium" :class="selectedProduct.stock > 20 ? 'text-green-600' : selectedProduct.stock > 0 ? 'text-yellow-600' : 'text-red-600'" x-text="selectedProduct.stock > 20 ? 'En stock' : selectedProduct.stock > 0 ? 'Stock faible' : 'Rupture'"></p></div>
+                        </div>
+                        <div class="mt-6">
+                            <p class="text-sm text-gray-500">Description</p>
+                            <p class="mt-1 font-medium" x-text="(selectedProduct.description && selectedProduct.description.trim() !== '') ? selectedProduct.description.trim() : 'Aucune description'"></p>
+                        </div>
+                        <div class="mt-8 flex justify-end">
+                            <button type="button" @click="showDetail = false; selectedProduct = null" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Fermer</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- MODALE ÉDITION -->
+        <div x-show="showEdit" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="showEdit = false; selectedProduct = null">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Modifier le produit</h3>
+                    <button type="button" @click="showEdit = false; selectedProduct = null" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <template x-if="selectedProduct">
+                    <form action="{{ path('admin_produit_new') }}" method="post" class="p-8">
+                        <input type="hidden" name="id" :value="selectedProduct.id">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label>
+                                <input type="text" name="name" :value="selectedProduct.name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Prix *</label>
+                                <input type="number" step="0.01" name="price" :value="selectedProduct.price" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Stock *</label>
+                                <input type="number" name="stock" :value="selectedProduct.stock" required min="0" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Catégorie</label>
+                                <select name="category"
+                                        x-model="selectedProduct.category"
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">Choisir</option>
+                                    <option value="Électronique">Électronique</option>
+                                    <option value="Mode">Mode</option>
+                                    <option value="Maison">Maison</option>
+                                    <option value="Livres">Livres</option>
+                                    <option value="Sport">Sport</option>
+                                </select>
+
+
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Réduction (%)</label>
+                                <input type="number" name="discount" :value="selectedProduct.discount" min="0" max="100" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                <textarea name="description" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" x-model="selectedProduct.description"></textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Image (URL)</label>
+                                <input type="url" name="image" :value="selectedProduct.image" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-end space-x-4">
+                            <button type="button" @click="showEdit = false; selectedProduct = null" class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Annuler</button>
+                            <button type="submit" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow">
+                                <i class="fas fa-save mr-2"></i> Enregistrer
+                            </button>
+                        </div>
+                    </form>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function productsManager() {
+            return {
+                createModal: false,
+                showDetail: false,
+                showEdit: false,
+                searchQuery: '',
+                selectedProduct: null,
+                originalProducts: {{ products|json_encode|raw }},
+                products: {{ products|json_encode|raw }},
+
+                async deleteProduct(product) {
+                    if (!confirm(`Supprimer définitivement "${product.name}" ? Cette action est irréversible.`)) return;
+
+                    const url = `/admin/produits/${product.id}/delete`;
+
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ _token: '{{ csrf_token('delete') }}' })
+                        });
+
+                        if (!response.ok) {
+                            alert('Erreur lors de la suppression');
+                            return;
+                        }
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            this.products = this.products.filter(p => p.id !== product.id);
+                            this.originalProducts = this.originalProducts.filter(p => p.id !== product.id);
+                            alert('Produit supprimé avec succès !');
+                        } else {
+                            alert(result.message || 'Échec');
+                        }
+                    } catch (e) {
+                        alert('Erreur réseau');
+                    }
+                },
+
+                init() {
+                    this.$watch('searchQuery', value => {
+                        const q = value.toLowerCase().trim();
+                        this.products = q
+                            ? this.originalProducts.filter(p =>
+                                p.name.toLowerCase().includes(q) ||
+                                (p.category && p.category.toLowerCase().includes(q)) ||
+                                p.id.toString().includes(q)
+                            )
+                            : this.originalProducts;
+                    });
+                }
+            }
+        }
+    </script>
+{% endblock %}

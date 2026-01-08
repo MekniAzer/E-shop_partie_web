@@ -1,0 +1,224 @@
+{# templates/wishlist/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Ma Liste de souhaits - E-Shop Pro{% endblock %}
+
+{% block body %}
+    <div class="container mx-auto px-4 py-8 mt-20">
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">Ma Liste de souhaits</h1>
+                    <p class="text-gray-600 mt-1">
+                        {{ wishlistItems|length }} article{{ wishlistItems|length > 1 ? 's' : '' }} sauvegardé{{ wishlistItems|length > 1 ? 's' : '' }}
+                    </p>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <button onclick="shareWishlist()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg transform hover:scale-105 flex items-center">
+                        <i class="fas fa-share-alt mr-3"></i> Partager ma liste
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wishlist Items -->
+        {% if wishlistItems|length > 0 %}
+            <div class="space-y-6">
+                {% for item in wishlistItems %}
+                    <div class="wishlist-item bg-white rounded-xl shadow-lg overflow-hidden flex flex-col md:flex-row hover:shadow-xl transition-all duration-300"
+                         data-id="{{ item.product.id }}">
+                        <!-- Image -->
+                        <div class="md:w-1/4">
+                            <a href="{{ path('product_detail', {id: item.product.id}) }}">
+                                <img src="{{ item.product.image ?: 'https://via.placeholder.com/640x360' }}"
+                                     alt="{{ item.product.name }}"
+                                     class="w-full h-64 md:h-full object-cover">
+                            </a>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="p-6 md:p-8 flex-grow flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <a href="{{ path('product_detail', {id: item.product.id}) }}"
+                                           class="text-2xl font-bold hover:text-indigo-600 transition">
+                                            {{ item.product.name }}
+                                        </a>
+
+                                        <div class="flex items-center mt-3">
+                                            <div class="text-yellow-400 text-sm">
+                                                {% for i in 1..5 %}
+                                                    <i class="{{ i <= (item.product.rating|default(4)) ? 'fas' : 'far' }} fa-star"></i>
+                                                {% endfor %}
+                                            </div>
+                                            <span class="text-gray-600 text-sm ml-2">
+                                            ({{ item.product.reviews|length }} avis)
+                                        </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="text-right">
+                                        <div class="text-2xl font-bold text-indigo-600">
+                                            {{ item.product.getDiscountedPrice()|number_format(2, ',', ' ') }} DT
+                                        </div>
+                                        {% if item.product.hasDiscount %}
+                                            <div class="text-sm text-gray-500 line-through">
+                                                {{ item.product.price|number_format(2, ',', ' ') }} DT
+                                            </div>
+                                            <div class="text-sm font-bold text-red-600 mt-1">
+                                                -{{ item.product.discount }}%
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <p class="text-gray-600 mt-4 line-clamp-2">
+                                    {{ item.product.description|default('Aucune description disponible pour le moment.') }}
+                                </p>
+                            </div>
+
+                            <div class="mt-6 flex flex-wrap gap-4">
+                                <button onclick="addToCart({{ item.product.id }}, this)"
+                                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-7 rounded-lg transition flex items-center shadow-lg transform hover:scale-105">
+                                    <i class="fas fa-shopping-cart mr-3"></i> Ajouter au panier
+                                </button>
+
+                                <button onclick="removeFromWishlist({{ item.product.id }}, this)"
+                                        class="border-2 border-red-500 text-red-500 hover:bg-red-50 font-bold py-3 px-7 rounded-lg transition flex items-center shadow-md transform hover:scale-105">
+                                    <i class="fas fa-trash-alt mr-3"></i> Supprimer
+                                </button>
+
+                                <a href="{{ path('product_detail', {id: item.product.id}) }}"
+                                   class="border-2 border-gray-400 text-gray-700 hover:bg-gray-100 font-bold py-3 px-7 rounded-lg transition flex items-center shadow-md transform hover:scale-105">
+                                    <i class="fas fa-eye mr-3"></i> Voir le produit
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-xl shadow-lg p-12 text-center">
+                <div class="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                    <i class="fas fa-heart text-4xl text-gray-400"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-700 mb-4">Votre liste est vide</h2>
+                <p class="text-gray-600 mb-8 max-w-md mx-auto">
+                    Ajoutez des produits que vous aimez pour les retrouver facilement plus tard
+                </p>
+                <a href="{{ path('product_list') }}"
+                   class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-lg text-lg transition">
+                    Parcourir la boutique
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Fonction mise à jour du badge panier (doit exister dans base.html.twig ou ici)
+        function updateCartBadge(count) {
+            const badge = document.querySelector('header a[href*="cart"] .absolute, .cart-badge');
+            if (badge) {
+                badge.textContent = count;
+                badge.classList.toggle('hidden', count <= 0);
+            }
+        }
+
+        // AJOUT AU PANIER → réel + reload
+        async function addToCart(productId, button) {
+            button.disabled = true;
+            button.innerHTML = 'Ajout en cours...';
+
+            try {
+                const response = await fetch('{{ path('cart_add') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: productId,
+                        quantity: 1
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    updateCartBadge(data.totalItems);
+                    button.innerHTML = 'Ajouté !';
+                    button.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                    button.classList.add('bg-green-600');
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 800);
+                } else {
+                    alert('Erreur : ' + (data.message || 'Impossible d\'ajouter au panier'));
+                    button.disabled = false;
+                    button.innerHTML = 'Ajouter au panier';
+                }
+            } catch (err) {
+                alert('Erreur réseau');
+                button.disabled = false;
+                button.innerHTML = 'Ajouter au panier';
+            }
+        }
+
+        // SUPPRESSION DE LA WISHLIST → réel + reload
+        async function removeFromWishlist(productId, button) {
+            const item = button.closest('.wishlist-item');
+
+            item.style.transition = 'all 0.5s ease';
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(150px)';
+
+            try {
+                const response = await fetch('{{ path('wishlist_toggle') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: productId })
+                });
+
+                const data = await response.json();
+
+                if (data.success && !data.added) {
+                    setTimeout(() => {
+                        location.reload();
+                    }, 500);
+                } else {
+                    throw new Error('Échec suppression');
+                }
+            } catch (e) {
+                item.style.opacity = '1';
+                item.style.transform = 'translateX(0)';
+                alert('Erreur lors de la suppression');
+            }
+        }
+
+        // Partager la liste
+        function shareWishlist() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Ma liste de souhaits E-Shop Pro',
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(window.location.href);
+                alert('Lien copié dans le presse-papiers !');
+            }
+        }
+
+        // Animation d'entrée
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.wishlist-item').forEach((el, i) => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(30px)';
+                setTimeout(() => {
+                    el.style.transition = 'all 0.6s ease';
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }, i * 150);
+            });
+        });
+    </script>
+{% endblock %}

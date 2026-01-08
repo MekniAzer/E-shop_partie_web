@@ -1,0 +1,250 @@
+{% extends 'base2.html.twig' %}
+
+{% block page_title %}Réclamations{% endblock %}
+
+{% block body %}
+    <div x-data="reclamationsManager()" x-init="init()" class="p-6">
+        <div class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Gestion des Réclamations</h1>
+                <p class="text-gray-600 mt-2">
+                    Tous les messages reçus (<span x-text="reclamations.length"></span> message<span x-text="reclamations.length > 1 ? 's' : ''"></span>)
+                </p>
+
+                <!-- Recherche live -->
+                <div class="mt-6 max-w-md">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-3.5 text-gray-400 text-lg"></i>
+                        <input type="text" x-model.debounce.50ms="searchQuery" placeholder="Rechercher par nom, email ou sujet..."
+                               class="w-full pl-12 pr-4 py-3.5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-500 transition-shadow">
+                        <div x-show="searchQuery.length > 0" class="absolute right-4 top-4">
+                            <i class="fas fa-spinner fa-spin text-indigo-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Expéditeur</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Sujet</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Message (extrait)</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Reçu le</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Lu</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="reclamations.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fas fa-envelope-open-text text-4xl mb-4 text-gray-300"></i>
+                                <p x-text="searchQuery ? 'Aucune réclamation trouvée' : 'Aucune réclamation reçue pour le moment'"></p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="msg in reclamations" :key="msg.id">
+                        <tr class="hover:bg-gray-50 transition" :class="{ 'opacity-60': msg.isArchived }">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-12 w-12 rounded-full bg-gradient-to-br from-red-500 to-pink-600 flex items-center justify-center text-white font-bold text-lg">
+                                        <span x-text="msg.name.charAt(0).toUpperCase()"></span>
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" x-text="msg.name"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-900" x-text="msg.email"></td>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-900" x-text="msg.subject"></td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate" x-text="msg.message.length > 80 ? msg.message.substring(0, 80) + '...' : msg.message"></td>
+                            <td class="px-6 py-4 text-sm text-gray-500" x-text="msg.createdAt"></td>
+                            <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 text-xs font-medium rounded-full"
+                                          :class="msg.isRead ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
+                                        <span x-text="msg.isRead ? 'Lu' : 'Non lu'"></span>
+                                    </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-center space-x-4">
+                                    <!-- Voir → marque comme lu + ouvre la modale -->
+                                    <button @click="markAsReadAndShow(msg)" class="text-indigo-600 hover:text-indigo-900" title="Voir le message">
+                                        <i class="fas fa-eye text-lg"></i>
+                                    </button>
+
+                                    <!-- Archiver -->
+                                    <button @click="archiveReclamation(msg)" class="text-amber-600 hover:text-amber-800" title="Archiver" x-show="!msg.isArchived">
+                                        <i class="fas fa-archive text-lg"></i>
+                                    </button>
+                                    <span class="text-amber-600 text-sm font-medium flex items-center" x-show="msg.isArchived">
+                                            <i class="fas fa-archive mr-1"></i> Archivé
+                                        </span>
+
+                                    <!-- Supprimer -->
+                                    <button @click="deleteReclamation(msg)" class="text-red-600 hover:text-red-900" title="Supprimer">
+                                        <i class="fas fa-trash text-lg"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Modale détail -->
+        <div x-show="selectedMessage" x-cloak class="fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" @click="selectedMessage = null">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="px-8 pt-6 pb-4 border-b flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">Réclamation complète</h3>
+                    <button @click="selectedMessage = null" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-8" x-show="selectedMessage">
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-600">De :</p>
+                        <p class="text-lg font-semibold" x-text="selectedMessage.name + ' <' + selectedMessage.email + '>'"></p>
+                    </div>
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-600">Sujet :</p>
+                        <p class="text-lg font-medium" x-text="selectedMessage.subject"></p>
+                    </div>
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-600">Reçu le :</p>
+                        <p class="text-lg" x-text="selectedMessage.createdAt"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">Message :</p>
+                        <div class="bg-gray-50 p-6 rounded-lg text-gray-800 whitespace-pre-wrap" x-text="selectedMessage.message"></div>
+                    </div>
+                    <div class="mt-8 flex justify-end">
+                        <button @click="selectedMessage = null" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Fermer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function reclamationsManager() {
+            return {
+                selectedMessage: null,
+                searchQuery: '',
+                originalReclamations: {{ reclamations|json_encode|raw }},
+                reclamations: {{ reclamations|json_encode|raw }},
+                csrfToken: '{{ csrf_token('archive_reclamation') }}',
+                csrfDeleteToken: '{{ csrf_token('delete_reclamation') }}',
+
+                async markAsReadAndShow(msg) {
+                    // Marquer comme lu en AJAX
+                    if (!msg.isRead) {
+                        try {
+                            const response = await fetch(`/admin/reclam/mark-read/${msg.id}`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                body: JSON.stringify({ _token: '{{ csrf_token('mark_read') }}' })
+                            });
+
+                            if (response.ok) {
+                                msg.isRead = true;
+                                // Mise à jour dans les listes
+                                const update = list => {
+                                    const item = list.find(m => m.id === msg.id);
+                                    if (item) item.isRead = true;
+                                };
+                                update(this.reclamations);
+                                update(this.originalReclamations);
+                            }
+                        } catch (e) {
+                            console.error('Erreur marquage lu', e);
+                        }
+                    }
+                    // Ouvrir la modale
+                    this.selectedMessage = msg;
+                },
+
+                async archiveReclamation(msg) {
+                    if (!confirm(`Archiver cette réclamation de ${msg.name} ?`)) return;
+
+                    try {
+                        const response = await fetch(`/admin/reclam/archive/${msg.id}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ _token: this.csrfToken })
+                        });
+
+                        if (response.ok) {
+                            msg.isArchived = true;
+                            // Mise à jour listes
+                            const update = list => {
+                                const item = list.find(m => m.id === msg.id);
+                                if (item) item.isArchived = true;
+                            };
+                            update(this.reclamations);
+                            update(this.originalReclamations);
+                            alert('Réclamation archivée !');
+                        } else {
+                            alert('Erreur lors de l\'archivage');
+                        }
+                    } catch (e) {
+                        alert('Erreur réseau');
+                    }
+                },
+
+                async deleteReclamation(msg) {
+                    if (!confirm(`Supprimer définitivement cette réclamation ?`)) return;
+
+                    try {
+                        const response = await fetch(`/admin/reclam/${msg.id}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ _token: this.csrfDeleteToken })
+                        });
+
+                        if (response.ok) {
+                            this.reclamations = this.reclamations.filter(m => m.id !== msg.id);
+                            this.originalReclamations = this.originalReclamations.filter(m => m.id !== msg.id);
+                            alert('Réclamation supprimée !');
+                        } else {
+                            alert('Erreur lors de la suppression');
+                        }
+                    } catch (e) {
+                        alert('Erreur réseau');
+                    }
+                },
+
+                init() {
+                    this.$watch('searchQuery', value => {
+                        const q = value.toLowerCase().trim();
+                        this.reclamations = q
+                            ? this.originalReclamations.filter(m =>
+                                m.name.toLowerCase().includes(q) ||
+                                m.email.toLowerCase().includes(q) ||
+                                m.subject.toLowerCase().includes(q) ||
+                                m.message.toLowerCase().includes(q)
+                            )
+                            : this.originalReclamations;
+                    });
+                }
+            }
+        }
+    </script>
+{% endblock %}

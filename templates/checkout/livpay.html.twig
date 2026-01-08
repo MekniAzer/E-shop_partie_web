@@ -1,0 +1,128 @@
+{# templates/checkout/livpay.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Confirmer la commande - E-Shop Pro{% endblock %}
+
+{% block body %}
+    {% set checkout = app.session.get('checkout_data') %}
+    {% set customer = checkout.customer|default({}) %}
+    {% set cart     = checkout.cart|default([]) %}
+    {% set total    = checkout.total|default(0) %}
+    {% set shipping_cost = checkout.shipping_cost|default(0) %}
+    {% set subtotal = total - shipping_cost %}
+
+    <nav class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="{{ path('product_list') }}" class="flex items-center">
+                <i class="fas fa-store text-2xl text-indigo-600 mr-2"></i>
+                <span class="text-xl font-bold text-gray-800">E-Shop Pro</span>
+            </a>
+            <a href="{{ path('cart_show') }}" class="p-2 text-gray-700 hover:text-indigo-600 relative">
+                <i class="fas fa-shopping-cart text-xl"></i>
+                {% if cart|length > 0 %}
+                    <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                        {{ cart|reduce((c, i) => c + i.quantity, 0) }}
+                    </span>
+                {% endif %}
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex justify-between items-center text-sm">
+                <div class="flex items-center text-indigo-600"><div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center"><i class="fas fa-check"></i></div><span class="ml-2 font-medium">Panier</span></div>
+                <div class="flex-1 h-px mx-4 bg-gray-300"></div>
+                <div class="flex items-center text-indigo-600"><div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center"><i class="fas fa-check"></i></div><span class="ml-2 font-medium">Livraison</span></div>
+                <div class="flex-1 h-px mx-4 bg-gray-300"></div>
+                <div class="flex items-center text-indigo-600"><div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center">3</div><span class="ml-2 font-medium">Paiement</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-10">
+
+                <h1 class="text-4xl font-bold text-center mb-10 text-gray-800">Finaliser votre commande</h1>
+
+                <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-8 mb-10 border-l-4 border-green-500">
+                    <h3 class="text-xl font-bold mb-4 text-green-900">Paiement à la livraison (Cash)</h3>
+                    <div class="space-y-3 text-lg">
+                        <p><strong>{{ customer.firstname }} {{ customer.lastname }}</strong></p>
+                        <p>{{ customer.address }}, {{ customer.postal }} {{ customer.city }}</p>
+                        <p><strong>Tél :</strong> {{ customer.phone }}</p>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-bold mb-6">Votre commande</h2>
+                <div class="space-y-4 border-b pb-6">
+                    {% for item in cart %}
+                        <div class="flex justify-between py-3">
+                            <div>
+                                <span class="font-semibold">{{ item.name }}</span>
+                                {% if item.quantity > 1 %}<span class="text-gray-500 ml-2">× {{ item.quantity }}</span>{% endif %}
+                            </div>
+                            <span class="font-bold text-indigo-600">
+                                {{ (item.price * item.quantity)|number_format(2, ',', ' ') }} DT
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mt-8 space-y-4 text-lg">
+                    <div class="flex justify-between"><span>Sous-total</span><span>{{ subtotal|number_format(2, ',', ' ') }} DT</span></div>
+                    <div class="flex justify-between"><span>Livraison</span><span class="text-green-600 font-bold">{% if shipping_cost == 0 %}Gratuit{% else %}{{ shipping_cost|number_format(2, ',', ' ') }} DT{% endif %}</span></div>
+                    <div class="flex justify-between text-2xl font-bold pt-6 border-t-4 border-indigo-600 text-indigo-600">
+                        <span>Total à payer à la livraison</span>
+                        <span>{{ total|number_format(2, ',', ' ') }} DT</span>
+                    </div>
+                </div>
+
+                <div class="mt-10">
+                    <label class="flex items-start cursor-pointer">
+                        <input type="checkbox" id="terms" required class="mt-1 h-5 w-5 text-indigo-600 rounded">
+                        <span class="ml-3 text-sm text-gray-700">
+                            J'accepte les <a href="#" class="text-indigo-600 underline">conditions générales de vente</a>
+                        </span>
+                    </label>
+                </div>
+
+                <button id="confirm-order" class="w-full mt-8 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-2xl py-6 rounded-2xl shadow-2xl transition transform hover:scale-105">
+                    Confirmer la commande ({{ total|number_format(2, ',', ' ') }} DT)
+                </button>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('confirm-order').addEventListener('click', function() {
+            if (!document.getElementById('terms').checked) {
+                alert('Veuillez accepter les conditions générales');
+                return;
+            }
+
+            this.disabled = true;
+            this.innerHTML = 'Traitement en cours...';
+
+            const checkout = {{ checkout|json_encode|raw }};
+
+            const fd = new FormData();
+            Object.entries(checkout.customer).forEach(([k, v]) => fd.append(k, v));
+            fd.append('payment_method', 'cod');
+            fd.append('shipping', checkout.shipping_cost > 0 ? 'express' : 'standard');
+
+            fetch('{{ path('order_create') }}', {
+                method: 'POST',
+                body: fd
+            })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        window.location.href = res.redirect;
+                    }
+                });
+        });
+    </script>
+{% endblock %}
